@@ -1,5 +1,26 @@
-HOW TO BUILD
+HOW to BUILD
 ============
+Delete target directories
+	$ make clean
+	$ ./build.sh mac
+	$ make install-list
+	$ sudo make install
+
+MacOS specfic:
+   - Install macos.lua into folder with shared Lua modules
+   	$ sudo cp macos/macos5.2 /usr/local/share/lua/5.2
+   	$ sudo cp macos/macos5.3 /usr/local/share/lua/5.3
+   	$ sudo cp macos/macos5.4 /usr/local/share/lua/5.4
+
+
+   - Populate flat namespace when starting an IUP Lua application which
+     uses IUP Lua modules, e.g.:
+        $ lua -l macos LUASCRIPT
+
+Herbert Leuwer, 23.5.2026
+
+HOW TO BUILD (old - no longer valid)
+====================================
 1. Select the Lua version for which libraries shall be built:
         $ . ~/bin/select-lua 5.2 | 5.3 | 5.4
 
