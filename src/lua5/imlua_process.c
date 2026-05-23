@@ -989,6 +989,11 @@ static int imluaProcessSwirl(lua_State *L)
   return 1;
 }
 
+static void imlua_checkkernel(lua_State *L, imImage* kernel, int index)
+{
+  imlua_checkcolorspace(L, index, kernel, IM_GRAY);
+  luaL_argcheck(L, kernel->data_type == IM_INT || kernel->data_type == IM_FLOAT, index, "kernel data type can be int or float only");
+}
 
 /*****************************************************************************\
  Morphology Operations for Gray Images
@@ -1006,8 +1011,7 @@ static int imluaProcessGrayMorphConvolve (lua_State *L)
 
   imlua_checknotcomplex(L, 1, src_image);
   imlua_match(L, src_image, dst_image);
-  imlua_checkdatatype(L, 3, kernel, IM_INT);
-  imlua_matchsize(L, src_image, kernel);
+  imlua_checkkernel(L, kernel, 3);
 
   lua_pushboolean(L, imProcessGrayMorphConvolve(src_image, dst_image, kernel, ismax));
   return 1;
@@ -1144,8 +1148,8 @@ static int imluaProcessBinMorphConvolve (lua_State *L)
 
   imlua_checkcolorspace(L, 1, src_image, IM_BINARY);
   imlua_match(L, src_image, dst_image);
-  imlua_checkdatatype(L, 3, kernel, IM_INT);
-  imlua_matchsize(L, src_image, kernel);
+  imlua_checkdatatype(L, 3, kernel, IM_INT);  /* can only be INT here */
+  imlua_checkkernel(L, kernel, 3);
 
   lua_pushboolean(L, imProcessBinMorphConvolve(src_image, dst_image, kernel, hit_white, iter));
   return 1;
@@ -1237,9 +1241,9 @@ static int imluaProcessBinMorphOutline (lua_State *L)
 }
 
 /*****************************************************************************\
- im.ProcessBinMorphThin
+ im.ProcessBinThinNhMaps
 \*****************************************************************************/
-static int imluaProcessBinMorphThin (lua_State *L)
+static int imluaProcessBinThinNhMaps (lua_State *L)
 {
   imImage *src_image = imlua_checkimage(L, 1);
   imImage *dst_image = imlua_checkimage(L, 2);
@@ -1247,10 +1251,21 @@ static int imluaProcessBinMorphThin (lua_State *L)
   imlua_checkcolorspace(L, 1, src_image, IM_BINARY);
   imlua_match(L, src_image, dst_image);
 
-  lua_pushboolean(L, imProcessBinMorphThin(src_image, dst_image));
+  lua_pushboolean(L, imProcessBinThinNhMaps(src_image, dst_image));
   return 1;
 }
 
+static int imluaProcessBinThinZhangSuen(lua_State *L)
+{
+  imImage *src_image = imlua_checkimage(L, 1);
+  imImage *dst_image = imlua_checkimage(L, 2);
+
+  imlua_checkcolorspace(L, 1, src_image, IM_BINARY);
+  imlua_match(L, src_image, dst_image);
+
+  lua_pushboolean(L, imProcessBinThinZhangSuen(src_image, dst_image));
+  return 1;
+}
 
 
 /*****************************************************************************\
@@ -1335,17 +1350,6 @@ static int imluaProcessRankMinConvolve (lua_State *L)
 
   lua_pushboolean(L, imProcessRankMinConvolve(src_image, dst_image, kernel_size));
   return 1;
-}
-
-
-/*****************************************************************************\
- Convolution Operations
-\*****************************************************************************/
-
-static void imlua_checkkernel(lua_State *L, imImage* kernel, int index)
-{
-  imlua_checkcolorspace(L, index, kernel, IM_GRAY);
-  luaL_argcheck(L, kernel->data_type == IM_INT || kernel->data_type == IM_FLOAT, index, "kernel data type can be int or float only");
 }
 
 /*****************************************************************************\
@@ -1651,6 +1655,7 @@ static int imluaProcessSharpKernel(lua_State *L)
   double p2 = luaL_checknumber(L, 5);
 
   imlua_match(L, src_image, dst_image);
+  imlua_checkkernel(L, kernel, 2);
 
   imProcessSharpKernel(src_image, kernel, dst_image, p1, p2);
   return 0;
@@ -2839,6 +2844,32 @@ static int imluaProcessRenderOp (lua_State *L)
   return 1;
 }
 
+static int imluaProcessRenderOpAlpha(lua_State *L)
+{
+  imImage *image = imlua_checkimage(L, 1);
+  const char *render_name = luaL_checkstring(L, 3);
+  int plus = (int)luaL_checkinteger(L, 5);
+
+#ifdef _OPENMP
+  int old_num_threads = omp_get_num_threads();
+  omp_set_num_threads(1);
+#endif
+
+  imlua_checknotcomplex(L, 1, image);
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+  luaL_checktype(L, 4, LUA_TTABLE);
+
+  g_State = L;
+  lua_pushboolean(L, imProcessRenderOpAlpha(image, imluaRenderFunc, (char*)render_name, NULL, plus));
+  g_State = NULL;
+
+#ifdef _OPENMP
+  omp_set_num_threads(old_num_threads);
+#endif
+
+  return 1;
+}
+
 static double imluaRenderCondFunc(int x, int y, int d, int *cond, double *params)
 {
   double ret;
@@ -2879,6 +2910,31 @@ static int imluaProcessRenderCondOp (lua_State *L)
 
   g_State = L;
   lua_pushboolean(L, imProcessRenderCondOp(image, imluaRenderCondFunc, (char*) render_name, NULL));
+  g_State = NULL;
+
+#ifdef _OPENMP
+  omp_set_num_threads(old_num_threads);
+#endif
+
+  return 1;
+}
+
+static int imluaProcessRenderCondOpAlpha(lua_State *L)
+{
+  imImage *image = imlua_checkimage(L, 1);
+  const char *render_name = luaL_checkstring(L, 3);
+
+#ifdef _OPENMP
+  int old_num_threads = omp_get_num_threads();
+  omp_set_num_threads(1);
+#endif
+
+  imlua_checknotcomplex(L, 1, image);
+  luaL_checktype(L, 2, LUA_TFUNCTION);
+  luaL_checktype(L, 4, LUA_TTABLE);
+
+  g_State = L;
+  lua_pushboolean(L, imProcessRenderCondOpAlpha(image, imluaRenderCondFunc, (char*)render_name, NULL));
   g_State = NULL;
 
 #ifdef _OPENMP
@@ -3616,6 +3672,20 @@ static int imluaProcessThresholdColor(lua_State *L)
   return 0;
 }
 
+static int imluaProcessThresholdSaturation(lua_State *L)
+{
+  imImage *src_image = imlua_checkimage(L, 1);
+  imImage *dst_image = imlua_checkimage(L, 2);
+  double S_min = luaL_checknumber(L, 3);
+
+  imlua_checktype(L, 1, src_image, IM_RGB, IM_BYTE);
+  imlua_checkcolorspace(L, 2, dst_image, IM_BINARY);
+  imlua_matchsize(L, src_image, dst_image);
+
+  imProcessThresholdSaturation(src_image, dst_image, S_min);
+  return 0;
+}
+
 
 /*****************************************************************************\
  Special Effects
@@ -3777,7 +3847,8 @@ static const luaL_Reg improcess_lib[] = {
   {"ProcessBinMorphOpen", imluaProcessBinMorphOpen},
   {"ProcessBinMorphClose", imluaProcessBinMorphClose},
   {"ProcessBinMorphOutline", imluaProcessBinMorphOutline},
-  {"ProcessBinMorphThin", imluaProcessBinMorphThin},
+  {"ProcessBinThinNhMaps", imluaProcessBinThinNhMaps},
+  {"ProcessBinThinZhangSuen", imluaProcessBinThinZhangSuen},
 
   {"ProcessMedianConvolve", imluaProcessMedianConvolve},
   {"ProcessRangeConvolve", imluaProcessRangeConvolve},
@@ -3821,16 +3892,15 @@ static const luaL_Reg improcess_lib[] = {
   {"ProcessMergeComplex", imluaProcessMergeComplex},
   {"ProcessMultipleMean", imluaProcessMultipleMean},
   {"ProcessMultipleStdDev", imluaProcessMultipleStdDev},
-  { "ProcessMultipleMedian", imluaProcessMultipleMedian },
+  {"ProcessMultipleMedian", imluaProcessMultipleMedian },
   { "ProcessAutoCovariance", imluaProcessAutoCovariance },
   {"ProcessMultiplyConj", imluaProcessMultiplyConj},
   { "ProcessBackSub", imluaProcessBackSub },
-
   
   {"ProcessQuantizeRGBUniform", imluaProcessQuantizeRGBUniform},
   {"ProcessQuantizeGrayUniform", imluaProcessQuantizeGrayUniform},
-  { "ProcessQuantizeRGBMedianCut", imluaProcessQuantizeRGBMedianCut },
-  { "ProcessQuantizeGrayMedianCut", imluaProcessQuantizeGrayMedianCut },
+  {"ProcessQuantizeRGBMedianCut", imluaProcessQuantizeRGBMedianCut },
+  {"ProcessQuantizeGrayMedianCut", imluaProcessQuantizeGrayMedianCut },
 
   {"ProcessExpandHistogram", imluaProcessExpandHistogram},
   {"ProcessEqualizeHistogram", imluaProcessEqualizeHistogram},
@@ -3843,10 +3913,10 @@ static const luaL_Reg improcess_lib[] = {
   {"ProcessNormalizeComponents", imluaProcessNormalizeComponents},
   {"ProcessReplaceColor", imluaProcessReplaceColor},
   {"ProcessSetAlphaColor", imluaProcessSetAlphaColor},
-  { "ProcessPseudoColor", imluaProcessPseudoColor },
-  { "ProcessFixBGR", imluaProcessFixBGR },
-  { "ProcessSelectHue", imluaProcessSelectHue },
-  { "ProcessSelectHSI", imluaProcessSelectHSI },
+  {"ProcessPseudoColor", imluaProcessPseudoColor },
+  {"ProcessFixBGR", imluaProcessFixBGR },
+  {"ProcessSelectHue", imluaProcessSelectHue },
+  {"ProcessSelectHSI", imluaProcessSelectHSI },
 
   {"ProcessBitwiseOp", imluaProcessBitwiseOp},
   {"ProcessBitwiseNot", imluaProcessBitwiseNot},
@@ -3855,6 +3925,8 @@ static const luaL_Reg improcess_lib[] = {
 
   {"ProcessRenderOp", imluaProcessRenderOp},
   {"ProcessRenderCondOp", imluaProcessRenderCondOp},
+  {"ProcessRenderOpAlpha", imluaProcessRenderOpAlpha },
+  {"ProcessRenderCondOpAlpha", imluaProcessRenderCondOpAlpha },
   {"ProcessRenderAddSpeckleNoise", imluaProcessRenderAddSpeckleNoise},
   {"ProcessRenderAddGaussianNoise", imluaProcessRenderAddGaussianNoise},
   {"ProcessRenderAddUniformNoise", imluaProcessRenderAddUniformNoise},
@@ -3879,7 +3951,7 @@ static const luaL_Reg improcess_lib[] = {
   {"ProcessNegative", imluaProcessNegative},
   {"ProcessCalcAutoGamma", imluaProcessCalcAutoGamma},
   {"ProcessShiftHSI", imluaProcessShiftHSI},
-  { "ProcessShiftComponent", imluaProcessShiftComponent },
+  {"ProcessShiftComponent", imluaProcessShiftComponent },
 
   {"ProcessRangeContrastThreshold", imluaProcessRangeContrastThreshold},
   {"ProcessLocalMaxThreshold", imluaProcessLocalMaxThreshold},
@@ -3894,8 +3966,9 @@ static const luaL_Reg improcess_lib[] = {
   {"ProcessMinMaxThreshold", imluaProcessMinMaxThreshold},
   {"ProcessLocalMaxThresEstimate", imluaProcessLocalMaxThresEstimate},
   {"ProcessSliceThreshold", imluaProcessSliceThreshold},
-  { "ProcessThresholdColor", imluaProcessThresholdColor },
-  
+  {"ProcessThresholdColor", imluaProcessThresholdColor },
+  {"ProcessThresholdSaturation", imluaProcessThresholdSaturation },
+
   {"ProcessPixelate", imluaProcessPixelate},
   {"ProcessPosterize", imluaProcessPosterize},
   {"ProcessBinaryMask", imluaProcessBinaryMask},

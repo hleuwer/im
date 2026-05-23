@@ -8,15 +8,19 @@ INCS = $(shell cat inc.list)
 INSTALL_DIR = /usr/local
 INSTALL_BINDIR = $(INSTALL_DIR)/bin
 INSTALL_LIBDIR = $(INSTALL_DIR)/lib
-INSTALL_MODDIR = $(INSTALL_DIR)/lib/lua
+INSTALL_MODDIR = $(INSTALL_DIR)/lib//lua
 INSTALL_INCDIR = $(INSTALL_DIR)/include
 
-#TEC_UNAME=$(shell ls lib)
+TEC_UNAME=$(shell ./tecmake_init --uname)
 
 .PHONY: do_all
 
 do_all:
 	@$(MAKE) --no-print-directory -C ./src/ do_all
+
+sysinfo:
+	@cd ./src && $(MAKE) -f ../tecmake.mak sysinfo
+	@echo $(TEC_UNAME)
 
 .PHONY: clean install install-app install-slib install-dlib install-mod uninstall install-list install-inc
 
@@ -27,8 +31,8 @@ install: install-app install-slib install-dlib install-mod install-inc
 
 install-inc: inc.list
 	@echo "Installing headers ..."
-	@mkdir -p $(INSTALL_INCDIR)/im
-	@for i in $(INCS); do cp -f include/$$i $(INSTALL_INCDIR)/im; done
+:	@mkdir -p $(INSTALL_INCDIR)/cd
+	@for i in $(INCS); do cp -f include/$$i $(INSTALL_INCDIR)/cd; done
 
 install-app: apps.list
 	@echo "Installing applications ..."
@@ -59,6 +63,11 @@ install-mod: mods52.list mods53.list
 		cp -f lib/$(TEC_UNAME)/Lua53/lib$$i $(INSTALL_LIBDIR)/lib$$i; \
 		ln -f -s $(INSTALL_LIBDIR)/lib$$i $(INSTALL_MODDIR)/5.3/$$i; \
 	done
+	@mkdir -p $(INSTALL_MODDIR)/5.4
+	@for i in $(shell cat mods54.list); do \
+		cp -f lib/$(TEC_UNAME)/Lua54/lib$$i $(INSTALL_LIBDIR)/lib$$i; \
+		ln -f -s $(INSTALL_LIBDIR)/lib$$i $(INSTALL_MODDIR)/5.4/$$i; \
+	done
 
 install-list:
 	@echo "Generating installation item lists ..."
@@ -72,6 +81,7 @@ endif
 #	@cd lib/$(TEC_UNAME)/Lua51 && ls *.so | sed  s/lib//1 > ../../../mods51.list
 	@cd lib/$(TEC_UNAME)/Lua52 && ls *.so | sed  s/lib//1 > ../../../mods52.list
 	@cd lib/$(TEC_UNAME)/Lua53 && ls *.so | sed  s/lib//1 > ../../../mods53.list
+	@cd lib/$(TEC_UNAME)/Lua54 && ls *.so | sed  s/lib//1 > ../../../mods54.list
 	@find . -name "*.a" > slib.list
 	@echo > apps.list
 #	@find bin/$(TEC_UNAME) -type f > apps.list
@@ -89,3 +99,4 @@ uninstall-mod:
 	@for i in $(shell cat mods51.list); do rm $(INSTALL_MODDIR)/5.1/$$i $(INSTALL_LIBDIR)/lib$$i; done
 	@for i in $(shell cat mods52.list); do rm $(INSTALL_MODDIR)/5.2/$$i $(INSTALL_LIBDIR)/lib$$i; done
 	@for i in $(shell cat mods53.list); do rm $(INSTALL_MODDIR)/5.3/$$i $(INSTALL_LIBDIR)/lib$$i; done
+	@for i in $(shell cat mods54.list); do rm $(INSTALL_MODDIR)/5.3/$$i $(INSTALL_LIBDIR)/lib$$i; done

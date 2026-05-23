@@ -33,7 +33,7 @@
 #define CF(format,target,v,maxlen)                              \
 {                                                               \
         if (format != target) {                                 \
-                exif_snprintf (v, maxlen,	                        \
+                snprintf (v, maxlen,	                        \
                         _("Invalid format '%s', "               \
                         "expected '%s'."),                      \
                         exif_format_get_name (format),          \
@@ -45,7 +45,7 @@
 #define CF2(format,target1,target2,v,maxlen)                    \
 {                                                               \
         if ((format != target1) && (format != target2)) {       \
-                exif_snprintf (v, maxlen,	                        \
+                snprintf (v, maxlen,	                        \
                         _("Invalid format '%s', "               \
                         "expected '%s' or '%s'."),              \
                         exif_format_get_name (format),          \
@@ -58,7 +58,7 @@
 #define CC(number,target,v,maxlen)                                      \
 {                                                                       \
         if (number != target) {                                         \
-                exif_snprintf (v, maxlen,                                    \
+                snprintf (v, maxlen,                                    \
                         _("Invalid number of components (%i, "          \
                         "expected %i)."), (int) number, (int) target);  \
                 break;                                                  \
@@ -68,13 +68,16 @@
 #define CC2(number,t1,t2,v,maxlen)                                      \
 {                                                                       \
 	if ((number < t1) || (number > t2)) {                           \
-		exif_snprintf (v, maxlen,                                    \
+		snprintf (v, maxlen,                                    \
 			_("Invalid number of components (%i, "          \
 			"expected %i or %i)."), (int) number,		\
 			(int) t1, (int) t2);  				\
 		break;                                                  \
 	}                                                               \
 }
+
+#define R2L(n) ((n).denominator ? (long)(n).numerator/(n).denominator : 0L)
+#define R2D(n) ((n).denominator ? (double)(n).numerator/(n).denominator : 0.0)
 
 static const struct {
 	ExifTag tag;
@@ -287,6 +290,9 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 	if ((!entry->data) && (entry->components > 0)) 
 		return (v);
 
+	if ((!entry->data) && (entry->size > 0))
+		return NULL;  /* internal inconsistency error */
+
 	switch (entry->tag) {
 	
 	/* Nikon */
@@ -297,7 +303,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		if ((vl & 0xF0F0F0F0) == 0x30303030) {
 			memcpy (v, entry->data, MIN (maxlen, 4));
 		} else {
-			exif_snprintf (v, maxlen, "%04lx", (long unsigned int) vl);
+			snprintf (v, maxlen, "%04lx", (long unsigned int) vl);
 		}
 		break;
 	case MNOTE_NIKON_TAG_ISO:
@@ -305,14 +311,14 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
                 CC (entry->components, 2, v, maxlen);
                 /*vs = exif_get_short (entry->data, entry->order);*/
                 vs = exif_get_short (entry->data + 2, entry->order);
-                exif_snprintf (v, maxlen, "ISO %hd", vs);
+                snprintf (v, maxlen, "ISO %hd", vs);
                 break;
 	case MNOTE_NIKON_TAG_ISO2:
                 CF (entry->format, EXIF_FORMAT_SHORT, v, maxlen);
                 CC (entry->components, 2, v, maxlen);
                 /*vs = exif_get_short (entry->data, entry->order);*/
                 vs = exif_get_short (entry->data + 2, entry->order);
-                exif_snprintf (v, maxlen, "ISO2 %hd", vs);
+                snprintf (v, maxlen, "ISO2 %hd", vs);
                 break;
 	case MNOTE_NIKON_TAG_QUALITY:
 	case MNOTE_NIKON_TAG_COLORMODE:
@@ -336,7 +342,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		CF (entry->format, EXIF_FORMAT_LONG, v, maxlen);
 		CC (entry->components, 1, v, maxlen);
 		vl =  exif_get_long (entry->data, entry->order);
-		exif_snprintf (v, maxlen, "%lu",  (long unsigned int) vl );
+		snprintf (v, maxlen, "%lu",  (long unsigned int) vl );
 		break;
 	case MNOTE_NIKON_TAG_LENS_FSTOPS:
 	case MNOTE_NIKON_TAG_EXPOSUREDIFF: {
@@ -345,7 +351,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		CC (entry->components, 4, v, maxlen);
 		vl =  exif_get_long (entry->data, entry->order);
 		a = (vl>>24)&0xff; b = (vl>>16)&0xff; c = (vl>>8)&0xff; d = (vl)&0xff;
-		exif_snprintf (v, maxlen, "%.1f",  c?(float)a*((float)b/(float)c):0 );
+		snprintf (v, maxlen, "%.1f",  c?(float)a*((float)b/(float)c):0 );
 		break;
 	}
 	case MNOTE_NIKON_TAG_FLASHEXPCOMPENSATION:
@@ -353,7 +359,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		CF (entry->format, EXIF_FORMAT_UNDEFINED, v, maxlen);
 		CC (entry->components, 4, v, maxlen);
 		vl =  exif_get_long (entry->data, entry->order);
-		exif_snprintf (v, maxlen, "%.1f",  ((long unsigned int) vl>>24)/6.0 );
+		snprintf (v, maxlen, "%.1f",  ((long unsigned int) vl>>24)/6.0 );
 		break;
 	case MNOTE_NIKON_TAG_SATURATION:
 	case MNOTE_NIKON_TAG_WHITEBALANCEFINE:
@@ -363,26 +369,26 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		CF (entry->format, EXIF_FORMAT_SSHORT, v, maxlen);
 		CC (entry->components, 1, v, maxlen);
 		vs = exif_get_short (entry->data, entry->order);
-		exif_snprintf (v, maxlen, "%hd", vs);
+		snprintf (v, maxlen, "%hd", vs);
 		break;
 	case MNOTE_NIKON_TAG_WHITEBALANCERB:
 		CF (entry->format, EXIF_FORMAT_RATIONAL, v, maxlen);
 		CC (entry->components, 4, v, maxlen);
 		vr = exif_get_rational (entry->data, entry->order);
-		r = (double)vr.numerator / vr.denominator;
+		r = R2D(vr);
 		vr = exif_get_rational (entry->data+8, entry->order);
-		b = (double)vr.numerator / vr.denominator;
-		exif_snprintf (v, maxlen, _("Red Correction %f, blue Correction %f"), r,b);
+		b = R2D(vr);
+		snprintf (v, maxlen, _("Red Correction %f, blue Correction %f"), r,b);
 		break;
 	case MNOTE_NIKON_TAG_MANUALFOCUSDISTANCE:
 		CF (entry->format, EXIF_FORMAT_RATIONAL, v, maxlen);
 		CC (entry->components, 1, v, maxlen);
 		vr = exif_get_rational (entry->data, entry->order);
-		if (vr.numerator) {
-			r = (double)vr.numerator / vr.denominator;
-			exif_snprintf (v, maxlen, _("%2.2f meters"), r);
-		} else {
+		if (!vr.numerator || !vr.denominator) {
 			strncpy (v, _("No manual focus selection"), maxlen);
+		} else {
+			r = R2D(vr);
+			snprintf (v, maxlen, _("%2.2f meters"), r);
 		}
 		break;
 	case MNOTE_NIKON_TAG_SENSORPIXELSIZE:
@@ -390,9 +396,9 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		CC (entry->components, 2, v, maxlen);
 		vr = exif_get_rational (entry->data, entry->order);
 		vr2 = exif_get_rational (entry->data+8, entry->order);
-		r = (double)vr.numerator / vr.denominator;
-		b = (double)vr2.numerator / vr2.denominator;
-		exif_snprintf (v, maxlen, "%2.2f x %2.2f um", r, b);
+		r = R2D(vr);
+		b = R2D(vr2);
+		snprintf (v, maxlen, "%2.2f x %2.2f um", r, b);
 		break;
 	case MNOTE_NIKON_TAG_BRACKETING:
 		CF2 (entry->format, EXIF_FORMAT_BYTE, EXIF_FORMAT_SHORT, v, maxlen);
@@ -402,7 +408,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		} else {
 			vs = entry->data[0];
 		}
-		exif_snprintf (v, maxlen, "%hd", vs);
+		snprintf (v, maxlen, "%hd", vs);
 		break;
 	case MNOTE_NIKON_TAG_AFFOCUSPOSITION:
 		CF (entry->format, EXIF_FORMAT_UNDEFINED, v, maxlen);
@@ -430,7 +436,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		for (i = 0; (items[i].tag && items[i].tag != entry->tag); i++)
 			;
 		if (!items[i].tag) {
-		  	exif_snprintf (v, maxlen, _("Internal error (unknown value %hi)"), vs);
+		  	snprintf (v, maxlen, _("Internal error (unknown value %hi)"), vs);
 		  	break;
 		}
 		CF (entry->format, items[i].fmt, v, maxlen);
@@ -438,7 +444,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		for (j = 0; items[i].elem[j].string &&
 			    (items[i].elem[j].index < vs); j++);
 		if (items[i].elem[j].index != vs) {
-			exif_snprintf (v, maxlen, _("Unknown value %hi"), vs);
+			snprintf (v, maxlen, _("Unknown value %hi"), vs);
 			break;
 		}
 		strncpy (v, _(items[i].elem[j].string), maxlen);
@@ -447,11 +453,11 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		if (entry->format == EXIF_FORMAT_RATIONAL) {
 			CC (entry->components, 1, v, maxlen);
 			vr = exif_get_rational (entry->data, entry->order);
-			if (!vr.numerator) {
+			if (!vr.numerator || !vr.denominator) {
 				strncpy (v, _("None"), maxlen);
 			} else {
-				r = (double)vr.numerator / vr.denominator;
-				exif_snprintf (v, maxlen, "%2.2f", r);
+				r = R2D(vr);
+				snprintf (v, maxlen, "%2.2f", r);
 			}
 			break;
 		}
@@ -500,7 +506,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		for (i = 0; (items[i].tag && items[i].tag != entry->tag); i++)
 			;
 		if (!items[i].tag) {
-		  	exif_snprintf (v, maxlen, _("Internal error (unknown value %hi)"), vs);
+		  	snprintf (v, maxlen, _("Internal error (unknown value %hi)"), vs);
 		  	break;
 		}
 		CF (entry->format, items[i].fmt, v, maxlen);
@@ -508,7 +514,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		for (j = 0; items[i].elem[j].string &&
 			    (items[i].elem[j].index < vs); j++);
 		if (items[i].elem[j].index != vs) {
-			exif_snprintf (v, maxlen, _("Unknown value %hi"), vs);
+			snprintf (v, maxlen, _("Unknown value %hi"), vs);
 			break;
 		}
 		strncpy (v, _(items[i].elem[j].string), maxlen);
@@ -565,14 +571,14 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 			double c,d;
 			unsigned long a,b;
 			vr = exif_get_rational (entry->data, entry->order);
-			a = vr.numerator / vr.denominator;
+			a = R2L(vr);
 			vr = exif_get_rational (entry->data+8, entry->order);
-			b = vr.numerator / vr.denominator;
+			b = R2L(vr);
 			vr = exif_get_rational (entry->data+16, entry->order);
-			c = (double)vr.numerator / vr.denominator;
+			c = R2D(vr);
 			vr = exif_get_rational (entry->data+24, entry->order);
-			d = (double)vr.numerator / vr.denominator;
-			exif_snprintf (v, maxlen, "%ld-%ldmm 1:%3.1f - %3.1f",a,b,c,d);
+			d = R2D(vr);
+			snprintf (v, maxlen, "%ld-%ldmm 1:%3.1f - %3.1f",a,b,c,d);
 		}
 		break;
 
@@ -595,10 +601,10 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 			strncpy (v, _("Panorama"), maxlen);
 			break;
 		default:
-			exif_snprintf (v, maxlen, "%li", (long int) vl);
+			snprintf (v, maxlen, "%li", (long int) vl);
 		}
 		vl = exif_get_long (entry->data + 4, entry->order);
-		exif_snprintf (buf, sizeof (buf), "/%li/", (long int) vl);
+		snprintf (buf, sizeof (buf), "/%li/", (long int) vl);
 		strncat (v, buf, maxlen - strlen (v));
 		vl = exif_get_long (entry->data + 8, entry->order);
 		switch (vl) {
@@ -615,7 +621,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 			strncat (v, _("Top to bottom"), maxlen - strlen (v));
 			break;
 		default:
-			exif_snprintf (buf, sizeof (buf), "%li",
+			snprintf (buf, sizeof (buf), "%li",
 				  (long int) vl);
 			strncat (v, buf, maxlen - strlen (v));
 		}
@@ -679,12 +685,12 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		CF (entry->format, EXIF_FORMAT_RATIONAL, v, maxlen);
 		CC (entry->components, 1, v, maxlen);
 		vr = exif_get_rational (entry->data, entry->order);
-		if (vr.numerator == 0) {
+		if (!vr.numerator || !vr.denominator) {
 			strncpy (v, _("Unknown"), maxlen);
 		}
 		else {
 			unsigned long tmp = vr.numerator / vr.denominator;
-			exif_snprintf (v, maxlen, "%li mm", tmp);
+			snprintf (v, maxlen, "%li mm", tmp);
 		}
 		break;
 	case MNOTE_OLYMPUS_TAG_WBALANCE:
@@ -723,7 +729,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 					break;
 				}
 				if (colorTemp) {
-					exif_snprintf (v, maxlen, _("Manual: %liK"), colorTemp);
+					snprintf (v, maxlen, _("Manual: %liK"), colorTemp);
 				}
 				else {
 					strncpy (v, _("Manual: unknown"), maxlen);
@@ -744,7 +750,7 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		CF (entry->format, EXIF_FORMAT_SHORT, v, maxlen);
 		CC (entry->components, 2, v, maxlen);
 		vs = exif_get_short (entry->data, entry->order);
-		exif_snprintf (v, maxlen, "%hu ", vs);
+		snprintf (v, maxlen, "%hu ", vs);
 		vs = exif_get_short (entry->data + 2, entry->order);
 		sprintf (buf, "%hu", vs);
 		strncat (v, buf, maxlen - strlen (v));
@@ -777,12 +783,12 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 		case EXIF_FORMAT_SHORT:
 			CC (entry->components, 1, v, maxlen);
 			vs = exif_get_short (entry->data, entry->order);
-			exif_snprintf (v, maxlen, "%hu", vs);
+			snprintf (v, maxlen, "%hu", vs);
 			break;
 		case EXIF_FORMAT_LONG:
 			CC (entry->components, 1, v, maxlen);
 			vl = exif_get_long (entry->data, entry->order);
-			exif_snprintf (v, maxlen, "%li", (long int) vl);
+			snprintf (v, maxlen, "%li", (long int) vl);
 			break;
 		case EXIF_FORMAT_RATIONAL:
 			CC (entry->components, 1, v, maxlen);
@@ -790,8 +796,8 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 			if (!vr.denominator) {
 				strncpy (v, _("Infinite"), maxlen);
 			} else {
-				r = (double)vr.numerator / vr.denominator;
-				exif_snprintf (v, maxlen, "%2.3f", r);
+				r = R2D(vr);
+				snprintf (v, maxlen, "%2.3f", r);
 			}
 			break;
 		case EXIF_FORMAT_SRATIONAL:
@@ -800,13 +806,13 @@ mnote_olympus_entry_get_value (MnoteOlympusEntry *entry, char *v, unsigned int m
 			if (!vsr.denominator) {
 				strncpy (v, _("Infinite"), maxlen);
 			} else {
-				r = (double)vsr.numerator / vsr.denominator;
-				exif_snprintf (v, maxlen, "%2.3f", r);
+				r = R2D(vsr);
+				snprintf (v, maxlen, "%2.3f", r);
 			}
 			break;
 		case EXIF_FORMAT_UNDEFINED:
 		default:
-			exif_snprintf (v, maxlen, _("%i bytes unknown data: "),
+			snprintf (v, maxlen, _("%i bytes unknown data: "),
 				  entry->size);
 			for (i = 0; i < (int)entry->size; i++) {
 				sprintf (buf, "%02x", entry->data[i]);

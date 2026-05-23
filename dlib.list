@@ -1,0 +1,4 @@
+./lib/MacOS265/libim_fftw3.dylib
+./lib/MacOS265/libim_jp2.dylib
+./lib/MacOS265/libim.dylib
+./lib/MacOS265/libim_process.dylib

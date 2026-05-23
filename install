@@ -17,24 +17,31 @@ EchoDownloadTip()
   echo '  The downloaded package must already be unpacked in the current directory.'
   echo '  Do NOT unpack different packages in the same directory.'
   echo '  For example:'
-  echo '     mkdir im'
-  echo '     cd im'
-  echo '     tar -xpvzf ../im-X.X_Linux26g4_lib.tar.gz'
+  echo '     mkdir iup'
+  echo '     cd iup'
+  echo '     tar -xpvzf ../iup-X.X_Linux26g4_lib.tar.gz'
   echo ' '
 }
 
 Copy_RunTime_Extra_CD()
 {
   # Do NOT overwrite for FreeType
-  cp -fn $1libfreetype.so $TEC_SYSTEM_LIB
+  #cp -fn $1libfreetype.so $TEC_SYSTEM_LIB
   
   cp -fv $1libpdflib.so $TEC_SYSTEM_LIB
-  cp -fv $1libftgl.so $TEC_SYSTEM_LIB
+  #cp -fv $1libftgl.so $TEC_SYSTEM_LIB
 }
 
 Copy_RunTime_To_System()
 {
-  cp -fv $2lib$1*.so $TEC_SYSTEM_LIB
+  if [ $TEC_SYSNAME == "MacOS" ]; then
+      cp -fv $2lib$1*.dylib $TEC_SYSTEM_LIB
+      cp -fv $2Lua$LUA_SFX/lib$1*.so $TEC_SYSTEM_LIB
+  else
+      cp -fv $2lib$1*.so $TEC_SYSTEM_LIB
+      cp -fv $2Lua$LUA_SFX/lib$1*.so $TEC_SYSTEM_LIB
+  fi
+    
   
   if [ $1 == cd ]; then
     Copy_RunTime_Extra_CD $2
@@ -61,6 +68,7 @@ Install_RunTime()
 # From tec_uname script
 ComputeTecUname
 ComputeSystemPaths
-#PrintInfo
+
+PrintInfo
 
 Install_RunTime im

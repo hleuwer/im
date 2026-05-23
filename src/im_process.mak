@@ -11,7 +11,7 @@ SRC = \
     im_effects.cpp         im_morphology_bin.cpp   im_tonegamut.cpp  \
     im_canny.cpp           im_distance.cpp         im_analyze.cpp    \
     im_kernel.cpp          im_remotesens.cpp       im_point.cpp      \
-    im_process_counter.cpp
+    im_process_counter.cpp im_binary.cpp
 SRC := $(addprefix process/, $(SRC))
 
 SRC += im_convertbitmap.cpp im_convertcolor.cpp im_converttype.cpp
@@ -19,6 +19,7 @@ SRC += im_convertbitmap.cpp im_convertcolor.cpp im_converttype.cpp
 USE_IM = Yes
 IM = ..
 DEFINES += IM_PROCESS
+DEPENDDIR = dep
 
 ifdef USE_OPENMP
   DEF_FILE := $(LIBNAME).def
@@ -43,6 +44,8 @@ else
     DEFINES += IM_DEFMATHFLOAT
   endif
   ifneq ($(findstring MacOS, $(TEC_UNAME)), )
-    BUILD_DYLIB=Yes
+    ifneq ($(TEC_SYSMINOR), 4)
+      BUILD_DYLIB=Yes
+    endif
   endif
 endif

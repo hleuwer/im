@@ -10,6 +10,7 @@ NO_LUALINK = Yes
 LUAMOD_DIR = Yes
 USE_BIN2C_LUA = Yes
 NO_LUAOBJECT = Yes
+DEPENDDIR = dep
 
 USE_IM = YES
 
@@ -26,6 +27,10 @@ ifdef USE_LUA_VERSION
   USE_LUA51:=
   USE_LUA52:=
   USE_LUA53:=
+  USE_LUA54:=
+  ifeq ($(USE_LUA_VERSION), 54)
+    USE_LUA54:=Yes
+  endif
   ifeq ($(USE_LUA_VERSION), 53)
     USE_LUA53:=Yes
   endif
@@ -37,17 +42,18 @@ ifdef USE_LUA_VERSION
   endif
 endif
 
+ifdef USE_LUA54
+  LUASFX = 54
+else
 ifdef USE_LUA53
-  LUA_VER = 5.3
   LUASFX = 53
 else
 ifdef USE_LUA52
-  LUA_VER = 5.2
   LUASFX = 52
 else
-  LUA_VER = 5.1
   USE_LUA51 = Yes
   LUASFX = 51
+endif
 endif
 endif
 

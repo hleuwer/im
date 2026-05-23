@@ -2,7 +2,8 @@ PROJNAME = im
 LIBNAME = im_fftw3
 OPT = YES
 
-DEF_FILE = im_fftw.def
+DEF_FILE = im_fftw3.def
+DEPENDDIR = dep
 
 SRC = process/im_fft.cpp
 
@@ -14,9 +15,9 @@ USE_IM = Yes
 IM = ..
 LIBS = im_process
 
-FFTW = $(TECTOOLS_HOME)/fftw3
-
 ifneq ($(findstring Win, $(TEC_SYSNAME)), )
+  # Windows use local
+  FFTW = $(TECTOOLS_HOME)/fftw3
   ifneq ($(findstring _64, $(TEC_UNAME)), )
     LDIR = $(FFTW)/lib/Win64
   else
@@ -25,7 +26,14 @@ ifneq ($(findstring Win, $(TEC_SYSNAME)), )
   INCLUDES += $(FFTW)/include
   LIBS += libfftw3f-3 libfftw3-3
 else  
-  LIBS += fftw3f fftw3
+  ifneq ($(findstring Yes, $(USE_PKGCONFIG)), )
+    FULL_INCLUDES += $(shell pkg-config --cflags-only-I fftw3)
+    FULL_LDIR += $(shell pkg-config --libs-only-L fftw3)
+    FULL_LIBS += $(shell pkg-config --libs-only-l fftw3)
+  else
+    # Linux use system
+    LIBS += fftw3f fftw3
+  endif   
 endif
 
 

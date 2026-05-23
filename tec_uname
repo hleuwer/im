@@ -14,6 +14,7 @@ ComputeTecUname()
   TEC_SYSVERSION=`uname -r|cut -f1 -d.`
   TEC_SYSMINOR=`uname -r|cut -f2 -d.`
   TEC_SYSARCH=`uname -m`
+  TEC_DYLIB_EXT=so
 
   # Fixes
   if [ $TEC_SYSNAME == SunOS ]; then
@@ -39,6 +40,7 @@ ComputeTecUname()
     TEC_SYSVERSION=`sw_vers -productVersion|cut -f1 -d.`
     TEC_SYSMINOR=`sw_vers -productVersion|cut -f2 -d.`
     TEC_SYSARCH=`uname -p`
+    TEC_DYLIB_EXT=dylib
   fi
  
   if [ $TEC_SYSARCH == i686 ]; then
@@ -143,22 +145,31 @@ ComputeTecUname()
 ComputeSystemPaths()
 {
   if [ $TEC_SYSARCH == x64 ]; then
-    if [ -d /usr/local/lib64 ]; then
-      TEC_SYSTEM_LIB=/usr/local/lib64
+	
+    if [ -d /usr/lib64 ]; then
+      TEC_SYSTEM_LIB=/usr/lib64
     else
-      TEC_SYSTEM_LIB=/usr/local/lib
+      TEC_SYSTEM_LIB=/usr/lib
     fi
   else
-    TEC_SYSTEM_LIB=/usr/local/lib
+    TEC_SYSTEM_LIB=/usr/lib
   fi
 
-  TEC_SYSTEM_INC=/usr/local/include
+  TEC_SYSTEM_INC=/usr/include
   
   if [ $TEC_SYSNAME == Haiku ]; then
     TEC_SYSTEM_LIB=`finddir B_SYSTEM_LIB_DIRECTORY`
     TEC_SYSTEM_INC=`finddir B_SYSTEM_HEADERS_DIRECTORY`
   fi
-
+  if [ $TEC_SYSNAME == MacOS ]; then
+      TEC_SYSTEM_LIB=/usr/local/lib
+      TEC_SYSTEM_INC=/usr/local/include
+  fi
+  if [ $TEC_SYSNAME == Linux ]; then
+      echo $TEC_SYSNAME
+      TEC_SYSTEM_LIB=/usr/local/lib
+      TEC_SYSTEM_INC=/usr/local/include
+  fi
   TEC_LUA_LIB=$TEC_SYSTEM_LIB/lua/$LUA_VER
 }
 
@@ -179,6 +190,11 @@ ComputeLuaVersion()
     LUA_SFX=53
   fi
 
+  if [ -n "$USE_LUA54" ]; then
+    LUA_VER=5.4
+    LUA_SFX=54
+  fi
+
   # Default Lua version  
   if [ -z "$LUA_VER" ]; then
     LUA_VER=5.2
@@ -189,16 +205,19 @@ ComputeLuaVersion()
 PrintInfo()
 {
   echo ' '
-  echo '  Info:'
+  echo 'INFO:'
   echo 'TEC_SYSNAME='$TEC_SYSNAME
   echo 'TEC_SYSVERSION='$TEC_SYSVERSION
   echo 'TEC_SYSMINOR='$TEC_SYSMINOR
   echo 'TEC_SYSARCH='$TEC_SYSARCH
   echo 'TEC_SYSTEM_LIB='$TEC_SYSTEM_LIB
   echo 'TEC_SYSTEM_INC='$TEC_SYSTEM_INC
-  echo 'Lua:'
+  echo 'TEC_DYLIB_EXT='$TEC_DYLIB_EXT
   echo 'TEC_LUA_LIB='$TEC_LUA_LIB
-  echo 'LUA_PFX='$LUA_PFX
-  echo 'LUA_SFX='$LUA_SFX
   echo 'LUA_VER='$LUA_VER
+  echo 'LUA_SFX='$LUA_SFX
 }
+
+ComputeTecUname
+ComputeLuaVersion
+ComputeSystemPaths

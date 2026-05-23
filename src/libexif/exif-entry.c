@@ -433,9 +433,8 @@ exif_entry_fix (ExifEntry *e)
 }
 
 /*! Format the value of an ExifEntry for human display in a generic way.
- * The output is localized. The formatting is independent of the tag number.
- * \pre The buffer at val is entirely cleared to 0. This guarantees that the
- *      resulting string will be NUL terminated.
+ * The output is localized. The formatting is independent of the tag number
+ * and is based entirely on the data type.
  * \pre The ExifEntry is already a member of an ExifData.
  * \param[in] e EXIF entry
  * \param[out] val buffer in which to store value
@@ -451,91 +450,89 @@ exif_entry_format_value(ExifEntry *e, char *val, size_t maxlen)
 	ExifRational v_rat;
 	ExifSRational v_srat;
 	ExifSLong v_slong;
-	char b[64];
 	unsigned int i;
+	size_t len;
 	const ExifByteOrder o = exif_data_get_byte_order (e->parent->parent);
 
-	if (!e->size)
+	if (!e->size || !maxlen)
 		return;
+	++maxlen; /* include the terminating NUL */
 	switch (e->format) {
 	case EXIF_FORMAT_UNDEFINED:
-		exif_snprintf (val, maxlen, _("%i bytes undefined data"), e->size);
+		snprintf (val, maxlen, _("%i bytes undefined data"), e->size);
 		break;
 	case EXIF_FORMAT_BYTE:
 	case EXIF_FORMAT_SBYTE:
 		v_byte = e->data[0];
-		exif_snprintf (val, maxlen, "0x%02x", v_byte);
-		maxlen -= strlen (val);
+		snprintf (val, maxlen, "0x%02x", v_byte);
+		len = strlen (val);
 		for (i = 1; i < e->components; i++) {
 			v_byte = e->data[i];
-			exif_snprintf (b, sizeof (b), ", 0x%02x", v_byte);
-			strncat (val, b, maxlen);
-			maxlen -= strlen (b);
-			if ((signed)maxlen <= 0) break;
+			snprintf (val+len, maxlen-len, ", 0x%02x", v_byte);
+			len += strlen (val+len);
+			if (len >= maxlen-1) break;
 		}
 		break;
 	case EXIF_FORMAT_SHORT:
 		v_short = exif_get_short (e->data, o);
-		exif_snprintf (val, maxlen, "%u", v_short);
-		maxlen -= strlen (val);
+		snprintf (val, maxlen, "%u", v_short);
+		len = strlen (val);
 		for (i = 1; i < e->components; i++) {
 			v_short = exif_get_short (e->data +
 				exif_format_get_size (e->format) * i, o);
-			exif_snprintf (b, sizeof (b), ", %u", v_short);
-			strncat (val, b, maxlen);
-			maxlen -= strlen (b);
-			if ((signed)maxlen <= 0) break;
+			snprintf (val+len, maxlen-len, ", %u", v_short);
+			len += strlen (val+len);
+			if (len >= maxlen-1) break;
 		}
 		break;
 	case EXIF_FORMAT_SSHORT:
 		v_sshort = exif_get_sshort (e->data, o);
-		exif_snprintf (val, maxlen, "%i", v_sshort);
-		maxlen -= strlen (val);
+		snprintf (val, maxlen, "%i", v_sshort);
+		len = strlen (val);
 		for (i = 1; i < e->components; i++) {
 			v_sshort = exif_get_short (e->data +
 				exif_format_get_size (e->format) *
 				i, o);
-			exif_snprintf (b, sizeof (b), ", %i", v_sshort);
-			strncat (val, b, maxlen);
-			maxlen -= strlen (b);
-			if ((signed)maxlen <= 0) break;
+			snprintf (val+len, maxlen-len, ", %i", v_sshort);
+			len += strlen (val+len);
+			if (len >= maxlen-1) break;
 		}
 		break;
 	case EXIF_FORMAT_LONG:
 		v_long = exif_get_long (e->data, o);
-		exif_snprintf (val, maxlen, "%lu", (unsigned long) v_long);
-		maxlen -= strlen (val);
+		snprintf (val, maxlen, "%lu", (unsigned long) v_long);
+		len = strlen (val);
 		for (i = 1; i < e->components; i++) {
 			v_long = exif_get_long (e->data +
 				exif_format_get_size (e->format) *
 				i, o);
-			exif_snprintf (b, sizeof (b), ", %lu", (unsigned long) v_long);
-			strncat (val, b, maxlen);
-			maxlen -= strlen (b);
-			if ((signed)maxlen <= 0) break;
+			snprintf (val+len, maxlen-len, ", %lu", (unsigned long) v_long);
+			len += strlen (val+len);
+			if (len >= maxlen-1) break;
 		}
 		break;
 	case EXIF_FORMAT_SLONG:
 		v_slong = exif_get_slong (e->data, o);
-		exif_snprintf (val, maxlen, "%li", (long) v_slong);
-		maxlen -= strlen (val);
+		snprintf (val, maxlen, "%li", (long) v_slong);
+		len = strlen (val);
 		for (i = 1; i < e->components; i++) {
 			v_slong = exif_get_slong (e->data +
 				exif_format_get_size (e->format) * i, o);
-			exif_snprintf (b, sizeof (b), ", %li", (long) v_slong);
-			strncat (val, b, maxlen);
-			maxlen -= strlen (b);
-			if ((signed)maxlen <= 0) break;
+			snprintf (val+len, maxlen-len, ", %li", (long) v_slong);
+			len += strlen (val+len);
+			if (len >= maxlen-1) break;
 		}
 		break;
 	case EXIF_FORMAT_ASCII:
-		strncpy (val, (char *) e->data, MIN (maxlen, e->size));
+		strncpy (val, (char *) e->data, MIN (maxlen-1, e->size));
+		val[MIN (maxlen-1, e->size)] = 0;
 		break;
 	case EXIF_FORMAT_RATIONAL:
+		len = 0;
 		for (i = 0; i < e->components; i++) {
 			if (i > 0) {
-				strncat (val, ", ", maxlen);
-				maxlen -= 2;
+				snprintf (val+len, maxlen-len, ", ");
+				len += strlen (val+len);
 			}
 			v_rat = exif_get_rational (
 				e->data + 8 * i, o);
@@ -547,46 +544,45 @@ exif_entry_format_value(ExifEntry *e, char *val, size_t maxlen)
 				 * range 13..120 will show 2 decimal points.
 				 */
 				int decimals = (int)(log10(v_rat.denominator)-0.08+1.0);
-				exif_snprintf (b, sizeof (b), "%2.*f",
+				snprintf (val+len, maxlen-len, "%2.*f",
 					  decimals,
 					  (double) v_rat.numerator /
 					  (double) v_rat.denominator);
 			} else
-				exif_snprintf (b, sizeof (b), "%lu/%lu",
+				snprintf (val+len, maxlen-len, "%lu/%lu",
 				  (unsigned long) v_rat.numerator,
 				  (unsigned long) v_rat.denominator);
-			strncat (val, b, maxlen);
-			maxlen -= strlen (b);
-			if ((signed) maxlen <= 0) break;
+			len += strlen (val+len);
+			if (len >= maxlen-1) break;
 		}
 		break;
 	case EXIF_FORMAT_SRATIONAL:
+		len = 0;
 		for (i = 0; i < e->components; i++) {
 			if (i > 0) {
-				strncat (val, ", ", maxlen);
-				maxlen -= 2;
+				snprintf (val+len, maxlen-len, ", ");
+				len += strlen (val+len);
 			}
 			v_srat = exif_get_srational (
 				e->data + 8 * i, o);
 			if (v_srat.denominator) {
 				int decimals = (int)(log10(fabs(v_srat.denominator))-0.08+1.0);
-				exif_snprintf (b, sizeof (b), "%2.*f",
+				snprintf (val+len, maxlen-len, "%2.*f",
 					  decimals,
 					  (double) v_srat.numerator /
 					  (double) v_srat.denominator);
 			} else
-				exif_snprintf (b, sizeof (b), "%li/%li",
+				snprintf (val+len, maxlen-len, "%li/%li",
 				  (long) v_srat.numerator,
 				  (long) v_srat.denominator);
-			strncat (val, b, maxlen);
-			maxlen -= strlen (b);
-			if ((signed) maxlen <= 0) break;
+			len += strlen (val+len);
+			if (len >= maxlen-1) break;
 		}
 		break;
 	case EXIF_FORMAT_DOUBLE:
 	case EXIF_FORMAT_FLOAT:
 	default:
-		exif_snprintf (val, maxlen, _("%i bytes unsupported data type"),
+		snprintf (val, maxlen, _("%i bytes unsupported data type"),
 			  e->size);
 		break;
 	}
@@ -613,6 +609,30 @@ exif_entry_dump (ExifEntry *e, unsigned int indent)
 	printf ("%s  Components: %i\n", buf, (int) e->components);
 	printf ("%s  Size: %i\n", buf, e->size);
 	printf ("%s  Value: %s\n", buf, exif_entry_get_value (e, value, sizeof(value)));
+}
+
+/*! Check if a string consists entirely of a single, repeated character.
+ * Up to first n bytes are checked.
+ * 
+ * \param[in] data pointer of string to check
+ * \param[in] ch character to match
+ * \param[in] n maximum number of characters to match
+ *
+ * \return 0 if the string matches or is of zero length, nonzero otherwise
+ */
+static int
+match_repeated_char(const unsigned char *data, unsigned char ch, size_t n)
+{
+	int i;
+	for (i=n; i; --i, ++data) {
+		if (*data == 0) {
+			i = 0;	/* all bytes before NUL matched */
+			break;
+		}
+		if (*data != ch)
+			break;
+	}
+	return i;
 }
 
 #define CF(entry,target,v,maxlen)					\
@@ -810,7 +830,6 @@ const char *
 exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 {
 	unsigned int i, j, k;
-	const unsigned char *t;
 	ExifShort v_short, v_short2, v_short3, v_short4;
 	ExifByte v_byte;
 	ExifRational v_rat;
@@ -830,6 +849,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		{"0210", 2,  1},
 		{"0220", 2,  2},
 		{"0221", 2, 21},
+		{"0230", 2,  3},
 		{""    , 0,  0}
 	};
 
@@ -842,19 +862,20 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 	 */
 	bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
 
+	if (!e || !e->parent || !e->parent->parent || !maxlen)
+		return val;
+
 	/* make sure the returned string is zero terminated */
 	memset (val, 0, maxlen);
 	maxlen--;
 	memset (b, 0, sizeof (b));
 
 	/* We need the byte order */
-	if (!e || !e->parent || !e->parent->parent)
-		return val;
 	o = exif_data_get_byte_order (e->parent->parent);
 
 	/* Sanity check */
 	if (e->size != e->components * exif_format_get_size (e->format)) {
-		exif_snprintf (val, maxlen, _("Invalid size of entry (%i, "
+		snprintf (val, maxlen, _("Invalid size of entry (%i, "
 			"expected %li x %i)."), e->size, e->components,
 				exif_format_get_size (e->format));
 		return val;
@@ -907,17 +928,16 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 
 		/*
 		 * If we reach this point, the tag does not
-		 * comply with the standard and seems to contain data.
+ 		 * comply with the standard but seems to contain data.
 		 * Print as much as possible.
 		 */
 		exif_entry_log (e, EXIF_LOG_CODE_DEBUG,
-			_("Tag UserComment does not comply "
-			"with standard but contains data."));
-		for (; (i < e->size)  && (strlen (val) < maxlen - 1); i++) {
+			_("Tag UserComment contains data but is "
+			  "against specification."));
+ 		for (j = 0; (i < e->size) && (j < maxlen); i++, j++) {
 			exif_entry_log (e, EXIF_LOG_CODE_DEBUG,
 				_("Byte at position %i: 0x%02x"), i, e->data[i]);
-			val[strlen (val)] =
-				isprint (e->data[i]) ? e->data[i] : '.';
+ 			val[j] = isprint (e->data[i]) ? e->data[i] : '.';
 		}
 		break;
 
@@ -927,7 +947,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		strncpy (val, _("Unknown Exif Version"), maxlen);
 		for (i = 0; *versions[i].label; i++) {
 			if (!memcmp (e->data, versions[i].label, 4)) {
-    				exif_snprintf (val, maxlen,
+    				snprintf (val, maxlen,
 					_("Exif Version %d.%d"),
 					versions[i].major,
 					versions[i].minor);
@@ -951,9 +971,9 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		/*
 		 * First part: Photographer.
 		 * Some cameras store a string like "   " here. Ignore it.
+		 * Remember that a corrupted tag might not be NUL-terminated
 		 */
-		if (e->size && e->data &&
-		    (strspn ((char *)e->data, " ") != strlen ((char *) e->data)))
+		if (e->size && e->data && match_repeated_char(e->data, ' ', e->size))
 			strncpy (val, (char *) e->data, MIN (maxlen, e->size));
 		else
 			strncpy (val, _("[None]"), maxlen);
@@ -962,15 +982,20 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 
 		/* Second part: Editor. */
 		strncat (val, " - ", maxlen - strlen (val));
+		k = 0;
 		if (e->size && e->data) {
-			size_t ts;
-			t = e->data + strlen ((char *) e->data) + 1;
-			ts = e->data + e->size - t;
-			if ((ts > 0) && (strspn ((char *)t, " ") != ts))
-				strncat (val, (char *)t, MIN (maxlen - strlen (val), ts));
-		} else {
-			strncat (val, _("[None]"), maxlen - strlen (val));
+			const unsigned char *tagdata = memchr(e->data, 0, e->size);
+			if (tagdata++) {
+				int editor_ofs = tagdata - e->data;
+				int remaining = e->size - editor_ofs;
+				if (match_repeated_char(tagdata, ' ', remaining)) {
+					strncat (val, (const char*)tagdata, MIN (maxlen - strlen (val), remaining));
+					++k;
+				}
+			}
 		}
+		if (!k)
+			strncat (val, _("[None]"), maxlen - strlen (val));
 		strncat (val, " ", maxlen - strlen (val));
 		strncat (val, _("(Editor)"), maxlen - strlen (val));
 
@@ -984,7 +1009,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			break;
 		}
 		d = (double) v_rat.numerator / (double) v_rat.denominator;
-		exif_snprintf (val, maxlen, "f/%.01f", d);
+		snprintf (val, maxlen, "f/%.01f", d);
 		break;
 	case EXIF_TAG_APERTURE_VALUE:
 	case EXIF_TAG_MAX_APERTURE_VALUE:
@@ -996,8 +1021,8 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			break;
 		}
 		d = (double) v_rat.numerator / (double) v_rat.denominator;
-		exif_snprintf (val, maxlen, _("%.02f EV"), d);
-		exif_snprintf (b, sizeof (b), _(" (f/%.01f)"), pow (2, d / 2.));
+		snprintf (val, maxlen, _("%.02f EV"), d);
+		snprintf (b, sizeof (b), _(" (f/%.01f)"), pow (2, d / 2.));
 		if (maxlen > strlen (val) + strlen (b))
 			strncat (val, b, maxlen - strlen (val));
 		break;
@@ -1031,12 +1056,12 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			}
 		}
 		if (d)
-			exif_snprintf (b, sizeof (b), _(" (35 equivalent: %d mm)"),
+			snprintf (b, sizeof (b), _(" (35 equivalent: %d mm)"),
 				  (int) (d * (double) v_rat.numerator /
 				  	     (double) v_rat.denominator));
 
 		d = (double) v_rat.numerator / (double) v_rat.denominator;
-		exif_snprintf (val, maxlen, "%.1f mm", d);
+		snprintf (val, maxlen, "%.1f mm", d);
 		if (maxlen > strlen (val) + strlen (b))
 			strncat (val, b, maxlen - strlen (val));
 		break;
@@ -1049,7 +1074,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			break;
 		}
 		d = (double) v_rat.numerator / (double) v_rat.denominator;
-		exif_snprintf (val, maxlen, "%.1f m", d);
+		snprintf (val, maxlen, "%.1f m", d);
 		break;
 	case EXIF_TAG_EXPOSURE_TIME:
 		CF (e, EXIF_FORMAT_RATIONAL, val, maxlen);
@@ -1061,9 +1086,9 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		}
 		d = (double) v_rat.numerator / (double) v_rat.denominator;
 		if (d < 1)
-			exif_snprintf (val, maxlen, _("1/%i"), (int) (0.5 + 1. / d));
+			snprintf (val, maxlen, _("1/%i"), (int) (0.5 + 1. / d));
 		else
-			exif_snprintf (val, maxlen, "%i", (int) d);
+			snprintf (val, maxlen, "%i", (int) d);
 		if (maxlen > strlen (val) + strlen (_(" sec.")))
 			strncat (val, _(" sec."), maxlen - strlen (val));
 		break;
@@ -1076,12 +1101,12 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			break;
 		}
 		d = (double) v_srat.numerator / (double) v_srat.denominator;
-		exif_snprintf (val, maxlen, _("%.02f EV"), d);
+		snprintf (val, maxlen, _("%.02f EV"), d);
 		d = 1. / pow (2, d);
 		if (d < 1)
-		  exif_snprintf (b, sizeof (b), _(" (1/%d sec.)"), (int) (1. / d));
+		  snprintf (b, sizeof (b), _(" (1/%d sec.)"), (int) (1. / d));
 		else
-		  exif_snprintf (b, sizeof (b), _(" (%d sec.)"), (int) d);
+		  snprintf (b, sizeof (b), _(" (%d sec.)"), (int) d);
 		strncat (val, b, maxlen - strlen (val));
 		break;
 	case EXIF_TAG_BRIGHTNESS_VALUE:
@@ -1093,8 +1118,8 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			break;
 		}
 		d = (double) v_srat.numerator / (double) v_srat.denominator;
-		exif_snprintf (val, maxlen, _("%.02f EV"), d);
-		exif_snprintf (b, sizeof (b), _(" (%.02f cd/m^2)"),
+		snprintf (val, maxlen, _("%.02f EV"), d);
+		snprintf (b, sizeof (b), _(" (%.02f cd/m^2)"),
 			1. / (M_PI * 0.3048 * 0.3048) * pow (2, d));
 		if (maxlen > strlen (val) + strlen (b))
 			strncat (val, b, maxlen - strlen (val));
@@ -1106,7 +1131,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		if (v_byte == 3)
 			strncpy (val, _("DSC"), maxlen);
 		else
-			exif_snprintf (val, maxlen, _("Internal error (unknown "
+			snprintf (val, maxlen, _("Internal error (unknown "
 				  "value %i)"), v_byte);
 		break;
 	case EXIF_TAG_COMPONENTS_CONFIGURATION:
@@ -1137,7 +1162,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			break;
 		}
 		d = (double) v_srat.numerator / (double) v_srat.denominator;
-		exif_snprintf (val, maxlen, _("%.02f EV"), d);
+		snprintf (val, maxlen, _("%.02f EV"), d);
 		break;
 	case EXIF_TAG_SCENE_TYPE:
 		CF (e, EXIF_FORMAT_UNDEFINED, val, maxlen);
@@ -1146,7 +1171,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		if (v_byte == 1)
 			strncpy (val, _("Directly photographed"), maxlen);
 		else
-			exif_snprintf (val, maxlen, _("Internal error (unknown "
+			snprintf (val, maxlen, _("Internal error (unknown "
 				  "value %i)"), v_byte);
 		break;
 	case EXIF_TAG_YCBCR_SUB_SAMPLING:
@@ -1161,7 +1186,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		else if ((v_short == 2) && (v_short2 == 2))
 			strncpy (val, _("YCbCr4:2:0"), maxlen);
 		else
-			exif_snprintf (val, maxlen, "%u, %u", v_short, v_short2);
+			snprintf (val, maxlen, "%u, %u", v_short, v_short2);
 		break;
 	case EXIF_TAG_SUBJECT_AREA:
 		CF (e, EXIF_FORMAT_SHORT, val, maxlen);
@@ -1169,14 +1194,14 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		case 2:
 			v_short  = exif_get_short (e->data, o);
 			v_short2 = exif_get_short (e->data + 2, o);
-			exif_snprintf (val, maxlen, "(x,y) = (%i,%i)",
+			snprintf (val, maxlen, "(x,y) = (%i,%i)",
 				  v_short, v_short2);
 			break;
 		case 3:
 			v_short  = exif_get_short (e->data, o);
 			v_short2 = exif_get_short (e->data + 2, o);
 			v_short3 = exif_get_short (e->data + 4, o);
-			exif_snprintf (val, maxlen, _("Within distance %i of "
+			snprintf (val, maxlen, _("Within distance %i of "
 				"(x,y) = (%i,%i)"), v_short3, v_short,
 				v_short2);
 			break;
@@ -1185,13 +1210,13 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			v_short2 = exif_get_short (e->data + 2, o);
 			v_short3 = exif_get_short (e->data + 4, o);
 			v_short4 = exif_get_short (e->data + 6, o);
-			exif_snprintf (val, maxlen, _("Within rectangle "
+			snprintf (val, maxlen, _("Within rectangle "
 				"(width %i, height %i) around "
 				"(x,y) = (%i,%i)"), v_short3, v_short4,
 				v_short, v_short2);
 			break;
 		default:
-			exif_snprintf (val, maxlen, _("Unexpected number "
+			snprintf (val, maxlen, _("Unexpected number "
 				"of components (%li, expected 2, 3, or 4)."),
 				e->components);	
 		}
@@ -1201,11 +1226,11 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		CF (e, EXIF_FORMAT_BYTE, val, maxlen);
 		CC (e, 4, val, maxlen);
 		v_byte = e->data[0];
-		exif_snprintf (val, maxlen, "%u", v_byte);
+		snprintf (val, maxlen, "%u", v_byte);
 		maxlen -= strlen (val);
 		for (i = 1; i < e->components; i++) {
 			v_byte = e->data[i];
-			exif_snprintf (b, sizeof (b), ".%u", v_byte);
+			snprintf (b, sizeof (b), ".%u", v_byte);
 			strncat (val, b, maxlen);
 			maxlen -= strlen (b);
 			if ((signed)maxlen <= 0) break;
@@ -1233,7 +1258,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		else if (v_byte == 1)
 			strncpy (val, _("Sea level reference"), maxlen);
 		else
-			exif_snprintf (val, maxlen, _("Internal error (unknown "
+			snprintf (val, maxlen, _("Internal error (unknown "
 				  "value %i)"), v_byte);
 		break;
 	case EXIF_TAG_GPS_TIME_STAMP:
@@ -1265,7 +1290,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			break;
 		}
 		d = (double) v_rat.numerator / (double) v_rat.denominator;
-		exif_snprintf (val, maxlen, "%02u:%02u:%05.2f", i, j, d);
+		snprintf (val, maxlen, "%02u:%02u:%05.2f", i, j, d);
 		break;
 
 	case EXIF_TAG_METERING_MODE:
@@ -1284,7 +1309,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		/* Search the tag */
 		for (i = 0; list2[i].tag && (list2[i].tag != e->tag); i++);
 		if (!list2[i].tag) {
-			exif_snprintf (val, maxlen, _("Internal error (unknown "
+			snprintf (val, maxlen, _("Internal error (unknown "
 				  "value %i)"), v_short);
 			break;
 		}
@@ -1293,7 +1318,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		for (j = 0; list2[i].elem[j].values[0] &&
 			    (list2[i].elem[j].index < v_short); j++);
 		if (list2[i].elem[j].index != v_short) {
-			exif_snprintf (val, maxlen, _("Internal error (unknown "
+			snprintf (val, maxlen, _("Internal error (unknown "
 				  "value %i)"), v_short);
 			break;
 		}
@@ -1305,7 +1330,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 			if ((maxlen > l) && (strlen (val) < l))
 				strncpy (val, _(list2[i].elem[j].values[k]), maxlen);
 		}
-		if (!val[0]) exif_snprintf (val, maxlen, "%i", v_short);
+		if (!val[0]) snprintf (val, maxlen, "%i", v_short);
 
 		break;
 
@@ -1329,7 +1354,7 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		/* Search the tag */
 		for (i = 0; list[i].tag && (list[i].tag != e->tag); i++);
 		if (!list[i].tag) {
-			exif_snprintf (val, maxlen, _("Internal error (unknown "
+			snprintf (val, maxlen, _("Internal error (unknown "
 				  "value %i)"), v_short);
 			break;
 		}
@@ -1337,9 +1362,9 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 		/* Find the value */
 		for (j = 0; list[i].strings[j] && (j < v_short); j++);
 		if (!list[i].strings[j])
-			exif_snprintf (val, maxlen, "%i", v_short);
+			snprintf (val, maxlen, "%i", v_short);
 		else if (!*list[i].strings[j])
-			exif_snprintf (val, maxlen, _("Unknown value %i"), v_short);
+			snprintf (val, maxlen, _("Unknown value %i"), v_short);
 		else
 			strncpy (val, _(list[i].strings[j]), maxlen);
 		break;
@@ -1349,10 +1374,25 @@ exif_entry_get_value (ExifEntry *e, char *val, unsigned int maxlen)
 	case EXIF_TAG_XP_AUTHOR:
 	case EXIF_TAG_XP_KEYWORDS:
 	case EXIF_TAG_XP_SUBJECT:
+	{
+    unsigned short *utf16;
+    
+		/* Sanity check the size to prevent overflow */
+		if (e->size+sizeof(unsigned short) < e->size) break;
+
+		/* The tag may not be U+0000-terminated , so make a local
+		   U+0000-terminated copy before converting it */
+		utf16 = exif_mem_alloc (e->priv->mem, e->size+sizeof(unsigned short));
+		if (!utf16) break;
+		memcpy(utf16, e->data, e->size);
+		utf16[e->size/sizeof(unsigned short)] = 0;
+
 		/* Warning! The texts are converted from UTF16 to UTF8 */
 		/* FIXME: use iconv to convert into the locale encoding */
-		exif_convert_utf16_to_utf8(val, (unsigned short*)e->data, MIN(maxlen, e->size));
+		exif_convert_utf16_to_utf8(val, utf16, maxlen);
+		exif_mem_free(e->priv->mem, utf16);
 		break;
+	}
 
 	default:
 		/* Use a generic value formatting */
@@ -1602,7 +1642,7 @@ exif_entry_initialize (ExifEntry *e, ExifTag tag)
 		e->size = exif_format_get_size (e->format) * e->components;
 		e->data = exif_entry_alloc (e, e->size);
 		if (!e->data) break;
-		exif_snprintf ((char *) e->data, e->size,
+		snprintf ((char *) e->data, e->size,
 			  "%04i:%02i:%02i %02i:%02i:%02i",
 			  tm->tm_year + 1900, tm->tm_mon + 1, tm->tm_mday,
 			  tm->tm_hour, tm->tm_min, tm->tm_sec);

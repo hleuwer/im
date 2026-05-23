@@ -118,9 +118,6 @@ void jpc_tsfb_destroy(jpc_tsfb_t *tsfb)
 {
 	free(tsfb);
 }
-/* forward declaration */
-int jpc_tsfb_analyze2(jpc_tsfb_t *tsfb, int *a, int xstart, int ystart,
-		      int width, int height, int stride, int numlvls);
 
 int jpc_tsfb_analyze(jpc_tsfb_t *tsfb, jas_seq2d_t *a)
 {
@@ -148,9 +145,6 @@ int jpc_tsfb_analyze2(jpc_tsfb_t *tsfb, int *a, int xstart, int ystart,
 	}
 	return 0;
 }
-/* forward declaration */
-int jpc_tsfb_synthesize2(jpc_tsfb_t *tsfb, int *a, int xstart, int ystart,
-			 int width, int height, int stride, int numlvls);
 
 int jpc_tsfb_synthesize(jpc_tsfb_t *tsfb, jas_seq2d_t *a)
 {

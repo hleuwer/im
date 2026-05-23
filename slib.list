@@ -1,0 +1,16 @@
+./lib/MacOS265/libim_jp2.a
+./lib/MacOS265/Lua53/libimlua_process53.a
+./lib/MacOS265/Lua53/libimlua_jp253.a
+./lib/MacOS265/Lua53/libimlua_fftw353.a
+./lib/MacOS265/Lua53/libimlua53.a
+./lib/MacOS265/Lua54/libimlua_fftw354.a
+./lib/MacOS265/Lua54/libimlua54.a
+./lib/MacOS265/Lua54/libimlua_jp254.a
+./lib/MacOS265/Lua54/libimlua_process54.a
+./lib/MacOS265/libim_fftw3.a
+./lib/MacOS265/Lua52/libimlua_fftw352.a
+./lib/MacOS265/Lua52/libimlua52.a
+./lib/MacOS265/Lua52/libimlua_process52.a
+./lib/MacOS265/Lua52/libimlua_jp252.a
+./lib/MacOS265/libim.a
+./lib/MacOS265/libim_process.a

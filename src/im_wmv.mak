@@ -5,20 +5,20 @@ OPT = YES
 SRC = im_format_wmv.cpp
 
 ifneq ($(findstring vc9, $(TEC_UNAME)), )
-  USE_WINSDK = Yes
+  USE_WMFSDK = Yes
 endif
 ifneq ($(findstring vc10, $(TEC_UNAME)), )
-  USE_WINSDK = Yes
+  USE_WMFSDK = Yes
 endif
 ifneq ($(findstring dll9, $(TEC_UNAME)), )
-  USE_WINSDK = Yes
+  USE_WMFSDK = Yes
 endif
 ifneq ($(findstring dll10, $(TEC_UNAME)), )
-  USE_WINSDK = Yes
+  USE_WMFSDK = Yes
 endif
 
-ifndef USE_WINSDK
-  #vc6-vc8 needs an external SDK
+ifndef USE_WMFSDK
+  #vc9-vc10 needs an external SDK
   ifneq ($(findstring _64, $(TEC_UNAME)), )
     WMFSDK = d:/lng/wmfsdk95
   else
@@ -28,10 +28,11 @@ ifndef USE_WINSDK
   INCLUDES = $(WMFSDK)/include
   LDIR = $(WMFSDK)/lib
 else
-  #vc9-vc10, wmf sdk is inside Windows SDK
+  # > vc11, wmf sdk is inside Windows SDK
 endif
   
 DEFINES = _CRT_NON_CONFORMING_SWPRINTFS                                     
+DEPENDDIR = dep
 
 LIBS = wmvcore
 

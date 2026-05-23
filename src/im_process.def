@@ -44,12 +44,14 @@ EXPORTS
   imProcessRenderAddUniformNoise
   imProcessRenderBox
   imProcessRenderCondOp
+  imProcessRenderCondOpAlpha
   imProcessRenderCone
   imProcessRenderConstant
   imProcessRenderCosine
   imProcessRenderGaussian
   imProcessRenderLapOfGaussian
   imProcessRenderOp
+  imProcessRenderOpAlpha
   imProcessRenderRamp
   imProcessRenderRandomNoise
   imProcessRenderSinc
@@ -66,6 +68,7 @@ EXPORTS
   imHistogramNew
   imHistogramRelease
   imHistogramShift
+  imHistogramCount
   imCalcHistogramStatistics
   imCalcHistoImageStatistics
   imCalcImageStatistics
@@ -73,7 +76,8 @@ EXPORTS
   imProcessPixelate
   imProcessArithmeticConstOp
   imProcessArithmeticOp
-  imProcessBinMorphThin
+  imProcessBinThinNhMaps
+  imProcessBinThinZhangSuen
   imProcessBitMask
   imProcessBitPlane
   imProcessBitwiseOp
@@ -149,6 +153,7 @@ EXPORTS
   imAnalyzeMeasurePerimArea
   imProcessSliceThreshold
   imProcessThresholdColor
+  imProcessThresholdSaturation
   imProcessRenderGrid
   imProcessRenderChessboard
   imProcessRenderFloodFill

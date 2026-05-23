@@ -1,0 +1,38 @@
+HOW TO BUILD
+============
+1. Select the Lua version for which libraries shall be built:
+        $ . ~/bin/select-lua 5.2 | 5.3 | 5.4
+
+2. Prepare the build: delete generated source files
+	$ rm -f `find -L . -name "*.lh"
+	$ rm -f `find -L . -name "il_*.c"
+
+3. Delete target directories (optional)
+        $ rm -rf bin lib obj
+
+4. Build the libraries for a specific Lua version
+   	$ USE_LUA_VERSION=5.2|5.3|5.4 ./build.sh mac
+
+5. Install dynamic libraries
+   	$ sudo USE_LUA<52|53|54>=Yes ./install
+
+6. Configure Lua modules
+   	$ sudo USE_LUA<52|53|54>=Yes ./config_lua_module
+
+7. Install headers and static libraries
+   	$ sudo USE_LUA<52|53|54>=Yes ./install_dev
+
+Repeat steps 1, 2, 4, 5, 6, 7 for each Lua version 5.2, 5.3 and 5.4
+
+8. MacOS specific:
+   - Install macos.lua into folder with shared Lua modules
+   	$ sudo cp etc/macos5.2 /usr/local/share/lua/5.2
+   	$ sudo cp etc/macos5.3 /usr/local/share/lua/5.3
+   	$ sudo cp etc/macos5.4 /usr/local/share/lua/5.4
+
+
+   - Populate flat namespace when starting an IUP Lua application which
+     uses IUP Lua modules, e.g.:
+        $ lua -l macos APPLICATION.lua
+
+Herbert Leuwer, 20.12.2024

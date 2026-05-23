@@ -36,7 +36,7 @@
 #define CF(format,target,v,maxlen)                              \
 {                                                               \
         if (format != target) {                                 \
-                exif_snprintf (v, maxlen,                            \
+                snprintf (v, maxlen,                            \
                         _("Invalid format '%s', "               \
                         "expected '%s'."),                      \
                         exif_format_get_name (format),          \
@@ -48,7 +48,7 @@
 #define CC(number,target,v,maxlen)                                      \
 {                                                                       \
         if (number != target) {                                         \
-                exif_snprintf (v, maxlen,                                    \
+                snprintf (v, maxlen,                                    \
                         _("Invalid number of components (%i, "          \
                         "expected %i)."), (int) number, (int) target);  \
                 break;                                                  \
@@ -57,7 +57,7 @@
 #define CC2(number,t1,t2,v,maxlen)                                      \
 {                                                                       \
 	if ((number != t1) && (number != t2)) {                         \
-		exif_snprintf (v, maxlen,                                    \
+		snprintf (v, maxlen,                                    \
 			_("Invalid number of components (%i, "          \
 			"expected %i or %i)."), (int) number,		\
 			(int) t1, (int) t2);  				\
@@ -216,10 +216,12 @@ static const struct canon_entry_table_t {
   {21,  29, N_("Canon EF 50mm f/1.8 MkII")},
   {21,  31, N_("Tamron SP AF 300mm f/2.8 LD IF")},
   {21,  32, N_("Canon EF 24mm f/2.8 or Sigma 15mm f/2.8 EX Fisheye")},
+  {21,  37, N_("Canon EF 35-80mm f/4-5.6")},
   {21,  39, N_("Canon EF 75-300mm f/4-5.6")},
   {21,  40, N_("Canon EF 28-80mm f/3.5-5.6")},
   {21,  43, N_("Canon EF 28-105mm f/4-5.6")},
   {21,  45, N_("Canon EF-S 18-55mm f/3.5-5.6")},
+  {21,  52, N_("Canon EF-S 18-55mm f/3.5-5.6 IS II")},
   {21, 124, N_("Canon MP-E 65mm f/2.8 1-5x Macro Photo")},
   {21, 125, N_("Canon TS-E 24mm f/3.5L")},
   {21, 126, N_("Canon TS-E 45mm f/2.8")},
@@ -282,6 +284,7 @@ static const struct canon_entry_table_t {
   {21, 238, N_("Canon EF 70-300mm F4-5.6 IS USM")},
   {21, 241, N_("Canon EF 50mm F1.2L USM")},
   {21, 242, N_("Canon EF 70-200mm f/4L IS USM")},
+  {21, 251, N_("Canon EF 70-200mm f/2.8L IS II USM")},
   {28, 0, N_("Manual")},
   {28, 1, N_("TTL")},
   {28, 2, N_("A-TTL")},
@@ -453,7 +456,7 @@ canon_search_table_value (const struct canon_entry_table_t table[],
 		strncpy (val, _(table[j].name), maxlen);
 	} else {
 		/* No matching subtag and/or value found. */
-		exif_snprintf (val, maxlen, "0x%04x", vs);
+		snprintf (val, maxlen, "0x%04x", vs);
 	}
 }
 
@@ -493,7 +496,7 @@ canon_search_table_bitfield (const struct canon_entry_table_t table[],
 		}
 	} else {
 		/* No matching subtag found. */
-		exif_snprintf (val, maxlen, "0x%04x", vs);
+		snprintf (val, maxlen, "0x%04x", vs);
 	}
 }
 
@@ -574,12 +577,12 @@ mnote_canon_entry_get_value (const MnoteCanonEntry *entry, unsigned int t, char 
 				strncpy(val, _("Off"), maxlen);
 				break;
 			}
-			exif_snprintf (val, maxlen, _("%i (ms)"), vs * 100);
+			snprintf (val, maxlen, _("%i (ms)"), vs * 100);
 			break;
 		case 15:
 			if (((vs & 0xC000) == 0x4000) && (vs != 0x7FFF)) {
 				/* Canon S3 IS - directly specified value */
-				exif_snprintf (val, maxlen, "%i", vs & ~0x4000);
+				snprintf (val, maxlen, "%i", vs & ~0x4000);
 			} else {
 				/* Standard Canon - index into lookup table */
 				canon_search_table_value (entries_settings_1, t, vs, val, maxlen);
@@ -588,21 +591,21 @@ mnote_canon_entry_get_value (const MnoteCanonEntry *entry, unsigned int t, char 
 		case 22:
 		case 23:
 		case 24:
-			exif_snprintf (val, maxlen, "%u", vs);
+			snprintf (val, maxlen, "%u", vs);
 			break;
 		case 25:
 		case 26:
-			exif_snprintf (val, maxlen, "%.2f", apex_value_to_aperture (vs / 32.0));
+			snprintf (val, maxlen, "%.2f", apex_value_to_aperture (vs / 32.0));
 			break;
 		case 28:
 			canon_search_table_bitfield(entries_settings_1, t, vs, val, maxlen);
 			break;
 		case 34:
-			exif_snprintf (val, maxlen, "%.2f", vs / 10.0);
+			snprintf (val, maxlen, "%.2f", vs / 10.0);
 			break;
 		case 35:
 		case 36:
-			exif_snprintf (val, maxlen, "%u", vs);
+			snprintf (val, maxlen, "%u", vs);
 			break;
 		default:
 			canon_search_table_value (entries_settings_1, t, vs, val, maxlen);
@@ -614,11 +617,11 @@ mnote_canon_entry_get_value (const MnoteCanonEntry *entry, unsigned int t, char 
 		vs = exif_get_short (data + t * 2, entry->order);
 		switch (t) {
 		case 1:
-			exif_snprintf (val, maxlen, "%u", vs);
+			snprintf (val, maxlen, "%u", vs);
 			break;
 		case 2:
 		case 3:
-			exif_snprintf (val, maxlen, _("%.2f mm"), vs * 25.4 / 1000);
+			snprintf (val, maxlen, _("%.2f mm"), vs * 25.4 / 1000);
 			break;
 		default:
 			canon_search_table_value (entries_focal_length, t, vs, val, maxlen);
@@ -633,45 +636,45 @@ mnote_canon_entry_get_value (const MnoteCanonEntry *entry, unsigned int t, char 
 		vs = exif_get_short (data + 2 + t * 2, entry->order);
 		switch (t) {
 		case 0:
-			exif_snprintf (val, maxlen, "%.3f", pow (2, (ExifSShort)vs / 32.0));
+			snprintf (val, maxlen, "%.3f", pow (2, (ExifSShort)vs / 32.0));
 			break;
 		case 1:
-			exif_snprintf (val, maxlen, "%.0f", apex_value_to_iso_speed ((ExifSShort)vs / 32.0));
+			snprintf (val, maxlen, "%.0f", apex_value_to_iso_speed ((ExifSShort)vs / 32.0));
 			break;
 		case 2:
 		case 5:
 		case 14:
 		case 16:
-			exif_snprintf (val, maxlen, _("%.2f EV"), (ExifSShort)vs / 32.0);
+			snprintf (val, maxlen, _("%.2f EV"), (ExifSShort)vs / 32.0);
 			break;
 		case 3:
 		case 20:
-			exif_snprintf (val, maxlen, "%.2f", apex_value_to_aperture (vs / 32.0));
+			snprintf (val, maxlen, "%.2f", apex_value_to_aperture (vs / 32.0));
 			break;
 		case 4:
 		case 21:
 			d = apex_value_to_shutter_speed ((ExifSShort)vs / 32.0);
 			if (d < 1)
-				exif_snprintf (val, maxlen, _("1/%i"),(int)(1.0 / d));
+				snprintf (val, maxlen, _("1/%i"),(int)(1.0 / d));
 			else
-				exif_snprintf (val, maxlen, "%i", (int) d);
+				snprintf (val, maxlen, "%i", (int) d);
 			break;
 		case 8:
-			exif_snprintf (val, maxlen, "%u", vs);
+			snprintf (val, maxlen, "%u", vs);
 			break;
 		case 12:
-			exif_snprintf (val, maxlen, "%.2f", vs / 32.0);
+			snprintf (val, maxlen, "%.2f", vs / 32.0);
 			break;
 		case 18:
 		case 19:
-			exif_snprintf (val, maxlen, _("%u mm"), vs);
+			snprintf (val, maxlen, _("%u mm"), vs);
 			break;
 		case 28:
 			if ((ExifSShort)vs <= 0) {
 				strncpy(val, _("Off"), maxlen);
 				break;
 			}
-			exif_snprintf (val, maxlen, _("%i (ms)"), vs * 100);
+			snprintf (val, maxlen, _("%i (ms)"), vs * 100);
 			break;
 		default:
 			canon_search_table_value (entries_settings_2, t, vs, val, maxlen);
@@ -702,7 +705,7 @@ mnote_canon_entry_get_value (const MnoteCanonEntry *entry, unsigned int t, char 
 		CF (entry->format, EXIF_FORMAT_LONG, val, maxlen);
 		CC (entry->components, 1, val, maxlen);
 		vl = exif_get_long (data, entry->order);
-		exif_snprintf (val, maxlen, "%03lu-%04lu",
+		snprintf (val, maxlen, "%03lu-%04lu",
 				(unsigned long) vl/10000,
 				(unsigned long) vl%10000);
 		break;
@@ -711,7 +714,7 @@ mnote_canon_entry_get_value (const MnoteCanonEntry *entry, unsigned int t, char 
 		CF (entry->format, EXIF_FORMAT_LONG, val, maxlen);
 		CC (entry->components, 1, val, maxlen);
 		vl = exif_get_long (data, entry->order);
-		exif_snprintf (val, maxlen, "%04X-%05d", (int)vl>>16,(int)vl&0xffff);
+		snprintf (val, maxlen, "%04X-%05d", (int)vl>>16,(int)vl&0xffff);
 		break;
 
 	case MNOTE_CANON_TAG_CUSTOM_FUNCS:
@@ -720,7 +723,7 @@ mnote_canon_entry_get_value (const MnoteCanonEntry *entry, unsigned int t, char 
 		if (t >= n) return NULL;
 		CC (entry->components, n, val, maxlen);
 		vs = exif_get_short (data + 2 + t * 2, entry->order);
-		exif_snprintf (buf, sizeof (buf), "%u", vs);
+		snprintf (buf, sizeof (buf), "%u", vs);
 		strncat (val, buf, maxlen - strlen (val));
 		break;
 
