@@ -1737,19 +1737,19 @@ endif
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.c
 	@echo ''; echo Tecmake: compiling $(<F) ...
-	$(ECHO)$(CC) -c $(CFLAGS) -o $@ $<
+	$(ECHO)$(CC) -MMD -c $(CFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.cpp
 	@echo ''; echo Tecmake: compiling $(<F) ...
-	$(ECHO)$(CPPC) -c $(CXXFLAGS) -o $@ $<
+	$(ECHO)$(CPPC) -MMD -c $(CXXFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.cxx
 	@echo ''; echo Tecmake: compiling $(<F) ...
-	$(ECHO)$(CPPC) -c $(CXXFLAGS) -o $@ $<
+	$(ECHO)$(CPPC) -MMD -c $(CXXFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.cc
 	@echo ''; echo Tecmake: compiling $(<F) ...
-	$(ECHO)$(CPPC) -c $(CXXFLAGS) -o $@ $<
+	$(ECHO)$(CPPC) -MMD -c $(CXXFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.f
 	@echo ''; echo Tecmake: compiling $(<F) ...
@@ -1777,7 +1777,7 @@ $(OBJROOT)/%$(LO_SUFFIX).lo:  $(SRCLUADIR)/%.lua
 
 ifdef LOHPACK
 $(LOHDIR)/$(LOHPACK):  $(SRCLUA)
-	@echo ''; echo Tecmake: generating $(<F) ...
+ff	@echo ''; echo Tecmake: generating $(<F) ...
 	$(ECHO)$(LUABIN) $(LUAPRE) $(LUAPREFLAGS) -l $(SRCLUADIR) -o $@ $(SRCLUA)
 endif
 
@@ -1812,10 +1812,10 @@ endif
 
 ###################
 ifndef NO_DEPEND
-include $(DEPEND)
+  -include $(DEPEND)
 endif
 ###################
-
+-include $(OBJS:.o=.d)
 
 #---------------------------------#
 # Management Rules
