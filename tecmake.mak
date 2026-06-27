@@ -193,6 +193,7 @@ sysinfo:
 	@echo 'TEC_SYSMINOR = $(TEC_SYSMINOR)'
 	@echo 'TEC_SYSARCH = $(TEC_SYSARCH)'
 	@echo 'TEC_UNAME = $(TEC_UNAME)'
+	@echo 'TEC_DYLIB_EXT = $(TEC_DYLIB_EXT)'
 	@echo 'GTK_BASE = $(GTK_BASE)'
 	@echo 'X11_LIB = $(X11_LIB)'
 	@echo 'X11_INC = $(X11_INC)'
@@ -778,11 +779,18 @@ ifneq ($(findstring MacOS, $(TEC_UNAME)), )
   MOTIF_INC := /usr/OpenMotif/include
   MOTIF_LIB := /usr/OpenMotif/lib
   ifdef BUILD_DYLIB
-    STDLDFLAGS := -dynamiclib -Wl -fno-common -headerpad_max_install_names -undefined dynamic_lookup -install_name lib$(TARGETNAME).dylib
+    # old:
+    # STDLDFLAGS := -dynamiclib -fno-common -headerpad_max_install_names -undefined dynamic_lookup -install_name lib$(TARGETNAME).dylib
+    # new:
+    STDLDFLAGS := -dynamiclib -fno-common -undefined dynamic_lookup -install_name lib$(TARGETNAME).dylib
     DLIBEXT := dylib
     STDFLAGS += -fno-common
   else
-    STDLDFLAGS := -bundle -undefined dynamic_lookup
+    # old 
+    #STDLDFLAGS := -bundle -undefined dynamic_lookup -flat_namespace
+    # new 
+    STDLDFLAGS := -dynamiclib -undefined dynamic_lookup
+    DLIBEXT := dylib
   endif
   ifdef USE_OPENGL
       LFLAGS = -framework OpenGL -framework GLUT
@@ -1376,7 +1384,8 @@ ifdef USE_GTK
     LFLAGS += -framework Carbon
     ifdef USE_GTK3
       #LIBS += gtkextra-quartz-$(GTKSFX).0 gdk-quartz-2.0 pangoft2-1.0
-      LIBS += gtk-$(GTKSFX).0 gtkextra-quartz-$(GTKSFX).0 gdk-$(GTKSFX).0 pangoft2-1.0
+      #LIBS += gtk-$(GTKSFX).0 gtkextra-quartz-$(GTKSFX).0 gdk-$(GTKSFX).0 pangoft2-1.0
+      LIBS += gtk-$(GTKSFX).0 gdk-$(GTKSFX).0 pangoft2-1.0
     else
       LIBS += gtk-quartz-$(GTKSFX).0 gdk-quartz-$(GTKSFX).0 pangoft2-1.0
     endif
