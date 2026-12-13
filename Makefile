@@ -8,8 +8,9 @@ INCS = $(shell cat inc.list)
 INSTALL_DIR = /usr/local
 INSTALL_BINDIR = $(INSTALL_DIR)/bin
 INSTALL_LIBDIR = $(INSTALL_DIR)/lib
-INSTALL_MODDIR = $(INSTALL_DIR)/lib//lua
+INSTALL_MODDIR = $(INSTALL_DIR)/lib/lua
 INSTALL_INCDIR = $(INSTALL_DIR)/include
+INSTALL_LUADIR = $(INSTALL_DIR)/share/lua
 
 TEC_UNAME=$(shell . ~/bin/tecmake_init --init)
 
@@ -25,7 +26,7 @@ sysinfo:
 	@cd ./src && $(MAKE) -f ../tecmake.mak sysinfo
 	@echo $(TEC_UNAME)
 
-.PHONY: clean install install-app install-slib install-dlib install-mod uninstall install-list install-inc
+.PHONY: clean install install-app install-slib install-dlib install-mod uninstall install-list install-inc install-macos
 
 clean:
 	rm -rf obj lib
@@ -101,7 +102,17 @@ uninstall-dlib:
 	@for i in $(DLIBS); do rm $(INSTALL_LIBDIR)/`basename $$i`; done
 
 uninstall-mod:
-	@for i in $(shell cat mods51.list); do rm $(INSTALL_MODDIR)/5.1/$$i $(INSTALL_LIBDIR)/lib$$i; done
+	#@for i in $(shell cat mods51.list); do rm $(INSTALL_MODDIR)/5.1/$$i $(INSTALL_LIBDIR)/lib$$i; done
 	@for i in $(shell cat mods52.list); do rm $(INSTALL_MODDIR)/5.2/$$i $(INSTALL_LIBDIR)/lib$$i; done
 	@for i in $(shell cat mods53.list); do rm $(INSTALL_MODDIR)/5.3/$$i $(INSTALL_LIBDIR)/lib$$i; done
 	@for i in $(shell cat mods54.list); do rm $(INSTALL_MODDIR)/5.3/$$i $(INSTALL_LIBDIR)/lib$$i; done
+
+install-macos:
+	@cp macos/macos5.2.lua $(INSTALL_LUADIR)/5.2
+	@cp macos/macos5.3.lua $(INSTALL_LUADIR)/5.3
+	@cp macos/macos5.4.lua $(INSTALL_LUADIR)/5.4
+
+uninstall-macos:
+	@rm $(INSTALL_LUADIR)/5.2/macos5.2.Lua
+	@rm $(INSTALL_LUADIR)/5.3/macos5.3.Lua
+	@rm $(INSTALL_LUADIR)/5.4/macos5.4.Lua
