@@ -2,7 +2,7 @@ HOW to BUILD
 ============
 Delete target directories
 	$ make clean
-	$ ./build.sh mac
+	$ ./build.sh mac gtk2
 	$ make install-list
 	$ sudo make install
 

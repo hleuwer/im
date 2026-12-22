@@ -203,6 +203,7 @@ sysinfo:
 	@echo 'GLUT_INC = $(GLUT_INC)'
 	@echo 'OPENGL_LIB = $(OPENGL_LIB)'
 	@echo 'OPENGL_INC = $(OPENGL_INC)'
+	@echo 'EXTRADIR = $(EXTRADIR)'
 	@echo ''
 	@echo 'LUA_SFX = $(LUA_SFX)'
 	@echo 'LUA_VER = $(LUA_VER)'
@@ -656,6 +657,9 @@ ifneq ($(findstring Linux, $(TEC_UNAME)), )
     STDFLAGS += -fopenmp
     LIBS += gomp
   endif
+  WARNFLAGS += -Wno-incompatible-function-pointer-types
+  WARNFLAGS += -Wno-implicit-function-declaration
+
 endif
 
 ifneq ($(findstring CentOS, $(TEC_UNAME)), )

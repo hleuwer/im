@@ -1,4 +1,5 @@
 # Installation items
+SHELL=/bin/bash
 APPS = $(shell cat apps.list)
 SLIBS = $(shell cat slib.list)
 DLIBS = $(shell cat dlib.list)
@@ -12,7 +13,7 @@ INSTALL_MODDIR = $(INSTALL_DIR)/lib/lua
 INSTALL_INCDIR = $(INSTALL_DIR)/include
 INSTALL_LUADIR = $(INSTALL_DIR)/share/lua
 
-TEC_UNAME=$(shell . ~/bin/tecmake_init --init)
+TEC_UNAME=$(shell . ~/bin/tecmake_init.bash --uname)
 
 MODEXT = so
 DLIBEXT = $(TEC_DYLIB_EXT)
