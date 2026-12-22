@@ -127,13 +127,13 @@ ifndef TEC_UNAME
     # arm Linux
     ifeq ($(TEC_SYSARCH), arm)
       TEC_UNAME:=$(TEC_UNAME)_arm
-    endif    
+    endif
     ifeq ($(TEC_SYSARCH), arm64)
       # Our dynamic library build is not working in arm64
-      NO_DYNAMIC ?= Yes 
+      NO_DYNAMIC ?= Yes
       BUILD_64=Yes
       TEC_UNAME:=$(TEC_UNAME)_arm64
-    endif    
+    endif
 
     # Linux Distribution
     TEC_DISTNAME=$(shell lsb_release -is)
@@ -146,7 +146,7 @@ ifndef TEC_UNAME
       TEC_DISTNAME=Raspbian
       TEC_DISTVERSION=7
       TEC_DIST:=$(TEC_DISTNAME)$(TEC_DISTVERSION)
-    endif    
+    endif
   endif
 
   # 64-bits FreeBSD
@@ -204,7 +204,7 @@ sysinfo:
 	@echo 'OPENGL_LIB = $(OPENGL_LIB)'
 	@echo 'OPENGL_INC = $(OPENGL_INC)'
 	@echo ''
-	@echo 'LUA_SFX = $(LUA_SFX)'	
+	@echo 'LUA_SFX = $(LUA_SFX)'
 	@echo 'LUA_VER = $(LUA_VER)'
 	@echo 'USE_LUA51 = $(USE_LUA51)'
 	@echo 'USE_LUA52 = $(USE_LUA52)'
@@ -544,7 +544,7 @@ ifdef USE_LOH_SUBDIR
       LOH_SUBDIR ?= le32
     endif
   endif
-  
+
   LOHDIR := $(LOHDIR)/$(LOH_SUBDIR)
   INCLUDES += $(LOHDIR)
 else
@@ -771,7 +771,7 @@ ifneq ($(findstring MacOS, $(TEC_UNAME)), )
   STDINCS += /usr/local/include
   LDIR +=  /usr/X11R6/lib
   WARNFLAGS += -Wno-incompatible-function-pointer-types
-  WARNFLAGS += -Wno-implicit-function-declaration 
+  WARNFLAGS += -Wno-implicit-function-declaration
   UNIX_BSD = Yes
   X11_LIBS := Xp Xext X11
   X11_LIB := /usr/X11R6/lib /usr/X11/lib
@@ -786,9 +786,9 @@ ifneq ($(findstring MacOS, $(TEC_UNAME)), )
     DLIBEXT := dylib
     STDFLAGS += -fno-common
   else
-    # old 
+    # old
     #STDLDFLAGS := -bundle -undefined dynamic_lookup -flat_namespace
-    # new 
+    # new
     STDLDFLAGS := -dynamiclib -undefined dynamic_lookup
     DLIBEXT := dylib
   endif
@@ -1189,22 +1189,22 @@ ifdef USE_CD
       LIBS += cdcontextplus
       LIBS += Xrender Xft
     endif
-    
+
     ifdef USE_CAIRO
       # To use Cairo with X11 base driver (NOT for GDK)
       # Can NOT be used together with XRender
       LIBS += cdcairo
       LINK_CAIRO = Yes
     endif
-    
+
     ifdef USE_HAIKU
 	    LIBS += xml2
 	  endif
-    
+
     LIBS += cd$(CD_SUFFIX)
     LDIR += $(CD_LIB)
   endif
-  
+
   ifneq ($(findstring Linux26g4, $(TEC_UNAME)), )
     LIBS += fontconfig
   endif
@@ -1225,7 +1225,7 @@ ifdef USE_CD
       LIBS += fontconfig
     endif
 endif
-    
+
   LINK_FREETYPE = Yes
 
   CD_INC ?= $(CD)/include
@@ -1260,7 +1260,7 @@ endif
 ifdef LINK_WEBKIT
   ifneq ($(findstring Linux4, $(TEC_UNAME)), )
     LIBS += webkitgtk-3.0
-  else 
+  else
     ifneq ($(findstring Linux3, $(TEC_UNAME)), )
       ifdef USE_GTK3
         LIBS += webkitgtk-3.0
@@ -1294,13 +1294,13 @@ ifdef LINK_FTGL
 endif
 
 ifdef USE_FREETYPE
-  LINK_FREETYPE = Yes  
+  LINK_FREETYPE = Yes
   STDINCS += $(FREETYPE_INC)
 endif
 
 ifdef LINK_FREETYPE
   # In Linux, always use freetype from the system (since 4.15)
-  
+
   ifndef NO_ZLIB
     LINK_ZLIB = Yes
   endif
@@ -1314,7 +1314,7 @@ endif
 
 ifdef USE_ZLIB
   # In Linux, always use zlib from the system (since 4.15)
-  
+
   LINK_ZLIB = Yes
   # includes are already in /usr/include
 endif
@@ -1371,7 +1371,7 @@ ifdef USE_GTK
     PKGINCS += $(shell pkg-config --cflags gtk+-$(GTKSFX).0 gdk-$(GTKSFX).0)
     PKGLIBS += $(shell pkg-config --libs gtk+-$(GTKSFX).0 gdk-$(GTKSFX).0)
     GTK_BASE := $(shell pkg-config --variable=prefix gtk+-$(GTKSFX).0)
-  endif    
+  endif
   GTK := $(GTK_BASE)
   CHECK_GTK = Yes
   ifneq ($(findstring MacOS, $(TEC_UNAME)), )
@@ -1401,7 +1401,7 @@ ifdef USE_GTK
       override USE_X11 = Yes
     endif
     ifdef USE_GTK3
-      LIBS += gtk-3 gdk-3 
+      LIBS += gtk-3 gdk-3
       LINK_CAIRO = Yes
     else
       LIBS += gtk-x11-2.0 gdk-x11-2.0 pangox-1.0
@@ -1415,18 +1415,18 @@ ifdef USE_GTK
     LIBS += gdk_pixbuf-2.0 pango-1.0 gobject-2.0 gmodule-2.0 glib-2.0
   endif
 
-  STDINCS += $(GTK)/include/atk-1.0 $(GTK)/include/gtk-$(GTKSFX).0 $(GTK)/include/gdk-pixbuf-2.0 
+  STDINCS += $(GTK)/include/atk-1.0 $(GTK)/include/gtk-$(GTKSFX).0 $(GTK)/include/gdk-pixbuf-2.0
   STDINCS += $(GTK)/include/cairo $(GTK)/include/pango-1.0 $(GTK)/include/glib-2.0
   STDINCS += $(GTK)/include/harfbuzz
 
   ifeq ($(TEC_SYSARCH), x64)
-    STDINCS += $(GTK)/lib64/glib-2.0/include 
+    STDINCS += $(GTK)/lib64/glib-2.0/include
     ifndef USE_GTK3
       STDINCS += $(GTK)/lib64/gtk-2.0/include
     endif
 
     # Add also these to avoid errors in systems that lib64 does not exists
-    STDINCS += $(GTK)/lib/glib-2.0/include 
+    STDINCS += $(GTK)/lib/glib-2.0/include
     ifndef USE_GTK3
       STDINCS += $(GTK)/lib/gtk-2.0/include
     endif
@@ -1437,14 +1437,14 @@ ifdef USE_GTK
     ifndef USE_GTK3
       STDINCS += $(GTK)/lib/x86_64-linux-gnu/gtk-2.0/include
     endif
-  else 
+  else
     ifeq ($(TEC_SYSARCH), ia64)
-      STDINCS += $(GTK)/lib64/glib-2.0/include 
+      STDINCS += $(GTK)/lib64/glib-2.0/include
       ifndef USE_GTK3
         STDINCS += $(GTK)/lib64/gtk-2.0/include
       endif
     else
-      STDINCS += $(GTK)/lib/glib-2.0/include 
+      STDINCS += $(GTK)/lib/glib-2.0/include
       ifndef USE_GTK3
         STDINCS += $(GTK)/lib/gtk-2.0/include
       endif
@@ -1488,7 +1488,7 @@ ifneq ($(findstring cygw, $(TEC_UNAME)), )
   WIN_OTHER := Yes
 
   DEPINCS := $(INCLUDES) $(EXTRAINCS)
-  
+
   # INCLUDES for dependencies, remove references to "c:" and similars
   DEPINCS := $(patsubst c:%, /cygdrive/c%, $(DEPINCS))
   DEPINCS := $(patsubst d:%, /cygdrive/d%, $(DEPINCS))
@@ -1530,7 +1530,7 @@ LFLAGS += $(LDIR) $(LIBS) $(PKGLIBS)
 # C compiler flags
 CFLAGS   = $(FLAGS) $(STDFLAGS) $(WARNFLAGS) $(INCLUDES) $(STDINCS) $(PKGINCS) $(EXTRAINCS) $(DEFINES) $(STDDEFS)
 # C++ compiler flags
-CXXFLAGS = $(CPPFLAGS) $(STDFLAGS) $(INCLUDES) $(STDINCS) $(PKGINCS) $(EXTRAINCS) $(DEFINES) $(STDDEFS)
+CXXFLAGS = $(CPPFLAGS) $(STDFLAGS) $(WARNFLAGS) $(INCLUDES) $(STDINCS) $(PKGINCS) $(EXTRAINCS) $(DEFINES) $(STDDEFS)
 
 # Sources with relative path
 SOURCES := $(addprefix $(SRCDIR)/, $(SRC))
