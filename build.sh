@@ -12,7 +12,7 @@ case "$1" in
     "mac")
 	case "$2" in
 	    "gtk3")
-	    	make USE_NODEPEND=Yes LUA_LIB=/usr/local/lib USE_GTK3=Yes GTK_MAC=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS=""
+	    	make USE_NODEPEND=Yes LUA_LIB=/usr/local/lib USE_GTK3=Yes GTK_MAC=Yes GTK_QUARTZ=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS=""
 	    ;;
 	    "gtk2")
 	    	make USE_NODEPEND=Yes  USE_GTK2=Yes GTK_MAC=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS=""
