@@ -13,7 +13,7 @@ INSTALL_MODDIR = $(INSTALL_DIR)/lib/lua
 INSTALL_INCDIR = $(INSTALL_DIR)/include
 INSTALL_LUADIR = $(INSTALL_DIR)/share/lua
 
-TEC_UNAME=$(shell . ~/bin/tecmake_init.bash --uname)
+TEC_UNAME=$(shell . ~/bin/tecmake_init --uname)
 
 MODEXT = so
 DLIBEXT = $(TEC_DYLIB_EXT)
