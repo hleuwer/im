@@ -13,8 +13,6 @@ INSTALL_MODDIR = $(INSTALL_DIR)/lib/lua
 INSTALL_INCDIR = $(INSTALL_DIR)/include
 INSTALL_LUADIR = $(INSTALL_DIR)/share/lua
 
-TEC_UNAME=$(shell . ~/bin/tecmake_init --uname)
-
 MODEXT = so
 DLIBEXT = $(TEC_DYLIB_EXT)
 
@@ -23,16 +21,29 @@ DLIBEXT = $(TEC_DYLIB_EXT)
 do_all:
 	@$(MAKE) --no-print-directory -C ./src/ do_all
 
+tecmake.mk: tecmake_init
+	@echo "Creating tecmake.mk ..."
+	./tecmake_init --make > tecmake.mk
+
+info:
+	@echo ''; echo 'Tecmake: System Info'
+	@echo 'TEC_SYSNAME = $(TEC_SYSNAME)'
+	@echo 'TEC_SYSVERSION = $(TEC_SYSVERSION)'
+	@echo 'TEC_SYSMINOR = $(TEC_SYSMINOR)'
+	@echo 'TEC_SYSARCH = $(TEC_SYSARCH)'
+	@echo 'TEC_UNAME = $(TEC_UNAME)'
+	@echo 'TEC_DYLIB_EXT = $(TEC_DYLIB_EXT)'
+	@echo 'DLIBEXT = $(DLIBEXT)'
+
 sysinfo:
 	@cd ./src && $(MAKE) -f ../tecmake.mak sysinfo
-	@echo $(TEC_UNAME)
 
 .PHONY: clean install install-app install-slib install-dlib install-mod uninstall install-list install-inc install-macos
 
 clean:
 	rm -rf obj lib
 
-install: install-app install-slib install-dlib install-mod install-inc
+install: install-slib install-dlib install-mod install-inc
 
 install-inc: inc.list
 	@echo "Installing headers ..."
@@ -117,3 +128,5 @@ uninstall-macos:
 	@rm $(INSTALL_LUADIR)/5.2/macos5.2.Lua
 	@rm $(INSTALL_LUADIR)/5.3/macos5.3.Lua
 	@rm $(INSTALL_LUADIR)/5.4/macos5.4.Lua
+
+-include tecmake.mk

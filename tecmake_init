@@ -15,7 +15,7 @@ ComputeTecUname()
   TEC_SYSMINOR=`uname -r|cut -f2 -d.`
   TEC_SYSARCH=`uname -m`
   TEC_DYLIB_EXT=so
-  
+
   # Fixes
   if [ $TEC_SYSNAME == SunOS ]; then
     TEC_SYSARCH=`uname -p`
@@ -42,7 +42,7 @@ ComputeTecUname()
     TEC_SYSARCH=`uname -p`
     TEC_DYLIB_EXT=dylib
   fi
- 
+
   if [ $TEC_SYSARCH == i686 ]; then
     TEC_SYSARCH=x86
   fi
@@ -58,7 +58,7 @@ ComputeTecUname()
   if [ $TEC_SYSARCH == amd64 ]; then
     TEC_SYSARCH=x64
   fi
-  
+
   # Compose
   TEC_UNAME=$TEC_SYSNAME$TEC_SYSVERSION$TEC_SYSMINOR
 
@@ -68,7 +68,7 @@ ComputeTecUname()
     TEC_SYSNAME=CYGWIN
     TEC_UNAME='cygw'$TEC_SYSVERSION$TEC_SYSMINOR
   fi
-  
+
   # Linux 2.4 and GCC 3.x
   if [ $TEC_UNAME == Linux24 ]; then
     GCCVER=`gcc -dumpversion|cut -f1 -d.`
@@ -86,7 +86,6 @@ ComputeTecUname()
   fi
 
   if [ $TEC_SYSNAME == Linux ]; then
-      echo "#1#"
     # Linux and PowerPC
     if [ $TEC_SYSARCH == ppc ]; then
       TEC_UNAME=$TEC_UNAME'ppc'
@@ -109,7 +108,7 @@ ComputeTecUname()
 	echo "#2#"$TEC_SYSARCH
       TEC_UNAME=$TEC_UNAME'_arm'
     fi
-    
+
     # Linux Distribution
     TEC_DISTNAME=`lsb_release -is`
     TEC_DISTVERSION=`lsb_release -rs|cut -f1 -d.`
@@ -171,7 +170,7 @@ ComputeSystemPaths()
   fi
 
   TEC_SYSTEM_INC=/usr/local/include
-  
+
   if [ $TEC_SYSNAME == Haiku ]; then
     TEC_SYSTEM_LIB=`finddir B_SYSTEM_LIB_DIRECTORY`
     TEC_SYSTEM_INC=`finddir B_SYSTEM_HEADERS_DIRECTORY`
@@ -197,13 +196,13 @@ ComputeLuaVersion()
     LUA_VER=5.2
     LUA_SFX=52
   fi
-  
+
   if [ -n "$USE_LUA53" ]; then
     LUA_VER=5.3
     LUA_SFX=53
   fi
 
-  # Default Lua version  
+  # Default Lua version
   if [ -z "$LUA_VER" ]; then
     LUA_VER=5.2
     LUA_SFX=52
@@ -229,23 +228,43 @@ PrintInfo()
   echo 'LUA_SFX='$LUA_SFX
   echo 'LUA_VER='$LUA_VER
 }
-ComputeTecUname
-ComputeLuaVersion
-ComputeSystemPaths
-export TEC_SYSNAME TEC_UNAME
 
 help()
 {
     echo "Detect system and Initialize tecmake tooling."
-    echo 
+    echo
     echo "usage: $0 OPTIONS"
+    echo "--init     init environment"
     echo "--uname    print TEC_UNAME"
     echo "--help     print this help"
 }
 
 case "$1" in
+    "--init")
+	ComputeTecUname
+	ComputeLuaVersion
+	ComputeSystemPaths
+	export TEC_SYSNAME TEC_UNAME TEC_DYLIB_EXT TEC_SYSVERSION TEC_SYSARCH TEC_SYSTEM_LIB TEC_SYSTEM_INC TEC_SYSMINOR
+	echo $TEC_UNAME
+	exit 0
+	;;
     "--uname")
 	echo $TEC_UNAME
+	exit 0
+	;;
+	"--make")
+	ComputeTecUname
+	ComputeLuaVersion
+	ComputeSystemPaths
+	export TEC_SYSNAME TEC_UNAME TEC_DYLIB_EXT TEC_SYSVERSION TEC_SYSARCH TEC_SYSTEM_LIB TEC_SYSTEM_INC TEC_SYSMINOR
+	echo 'TEC_SYSNAME'=$TEC_SYSNAME
+	echo 'TEC_UNAME'=$TEC_UNAME
+	echo 'TEC_DYLIB_EXT'=$TEC_DYLIB_EXT
+	echo 'TEC_SYSVERSION'=$TEC_SYSVERSION
+	echo 'TEC_SYSARCH'=$TEC_SYSARCH
+	echo 'TEC_SYSTEM_LIB'=$TEC_SYSTEM_LIB
+	echo 'TEC_SYSTEM_INC'=$TEC_SYSTEM_INC
+	echo 'TEC_SYSMINOR'=$TEC_SYSMINOR
 	exit 0
 	;;
     "--help")
@@ -254,6 +273,7 @@ case "$1" in
 	;;
     "--print")
 	PrintInfo
+	exit 0
 	;;
     *)
 	;;

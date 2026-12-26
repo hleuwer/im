@@ -1,7 +1,7 @@
 #!/bin/sh
 help()
 {
-  echo "usage: build.sh help | mac gtk2|gtk3 | linux gtk2|gtk3"
+  echo "usage: build.sh help | mac | linux"
 }
 
 case "$1" in
@@ -23,10 +23,11 @@ case "$1" in
     "linux")
 	case "$2" in
 	    "gtk3")
-		make LUA_BIN=/usr/bin LUA_INC=/usr/include/lua5.2 LUA_LIB="/usr/lib/x86_64-linux-gnu" USE_GTK3=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS="" 
+		make LUA=/usr LUA_BIN=/usr/bin LUA_INC=/usr/include/lua5.2 LUA_LIB="/usr/lib/x86_64-linux-gnu" USE_GTK3=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS="" 
 	    ;;
 	    "gtk2")
-		make LUA_BIN=/usr/bin LUA_INC=/usr/include/lua5.2 LUA_LIB="/usr/lib/x86_64-linux-gnu" USE_GTK2=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS="" 
+		#make LUA=/usr LUA_BIN=/usr/bin LUA_INC=/usr/include/lua5.2 LUA_LIB="/usr/lib/x86_64-linux-gnu" USE_GTK2=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS="" 
+		make LUA=/usr LUA_LIB="/usr/lib/x86_64-linux-gnu" USE_GTK2=Yes USE_PKGCONFIG=Yes EXCLUDE_TARGETS="" 
 	    ;;
 	esac
 	exit 0

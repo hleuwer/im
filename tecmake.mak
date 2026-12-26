@@ -210,12 +210,18 @@ sysinfo:
 	@echo 'USE_LUA51 = $(USE_LUA51)'
 	@echo 'USE_LUA52 = $(USE_LUA52)'
 	@echo 'USE_LUA53 = $(USE_LUA53)'
+	@echo 'USE_LUA54 = $(USE_LUA54)'
 	@echo 'INCLUDES = $(INCLUDES)'
 	@echo 'CFLAGS = $(CFLAGS)'
 	@echo 'LFLAGS = $(LFLAGS)'
 	@echo 'FULL_LDIR = $(FULL_LDIR)'
 	@echo 'FULL_LIBS = $(FULL_LIBS)'
 	@echo 'FULL_INCLUDES = $(FULL_INCLUDES)'
+	@echo ''
+	@echo 'TARGETDIR = $(TARGETDIR)'
+	@echo 'TARGETAPPNAME = $(TARGETAPPNAME)'
+	@echo 'TARGETLIBNAME = $(TARGETLIBNAME)'
+	@echo 'APPNAME=$(APPNAME)'
 
 #---------------------------------#
 # Known Platforms
@@ -657,9 +663,16 @@ ifneq ($(findstring Linux, $(TEC_UNAME)), )
     STDFLAGS += -fopenmp
     LIBS += gomp
   endif
+  ifdef USE_OPENGL
+  	OPENGL_LIBS = GL GLU
+  endif
   WARNFLAGS += -Wno-incompatible-function-pointer-types
   WARNFLAGS += -Wno-implicit-function-declaration
+  WARNFLAGS += -Wno-misleading-indentation -Wno-discarded-qualifiers
 
+#  WARNFLAGS_CXX += -Wno-implicit-function-declaration
+  WARNFLAGS_CXX += -Wno-register -Wno-misleading-indentation
+  WARNFLAGS += -Wno-incompatible-pointer-types
 endif
 
 ifneq ($(findstring CentOS, $(TEC_UNAME)), )
@@ -776,6 +789,10 @@ ifneq ($(findstring MacOS, $(TEC_UNAME)), )
   LDIR +=  /usr/X11R6/lib
   WARNFLAGS += -Wno-incompatible-function-pointer-types
   WARNFLAGS += -Wno-implicit-function-declaration
+  WARNFLAGS += -Wno-misleading-indentation -Wno-discarded-qualifiers
+  #WARNFLAGS_CXX += -Wno-implicit-function-declaration
+  WARNFLAGS_CXX += Wno-register -Wno-misleading-indentation
+  WARNFLAGS += -Wno-incompatible-pointer-types
   UNIX_BSD = Yes
   X11_LIBS := Xp Xext X11
   X11_LIB := /usr/X11R6/lib /usr/X11/lib
@@ -900,6 +917,18 @@ ifdef USE_LUA53
   LUA_VER := 5.3
   override USE_LUA = Yes
   LUA := $(LUA53)
+  NO_LUALIB := Yes
+  ifneq ($(findstring CentOS5, $(TEC_DIST)), )
+    DEFINES += LUA_C89_NUMBERS
+  endif
+endif
+
+ifdef USE_LUA54
+  LUA_SFX := 54
+  LIBLUA_SFX := 54
+  LUA_VER := 5.4
+  override USE_LUA = Yes
+  LUA := $(LUA54)
   NO_LUALIB := Yes
   ifneq ($(findstring CentOS5, $(TEC_DIST)), )
     DEFINES += LUA_C89_NUMBERS
@@ -1082,7 +1111,7 @@ ifdef USE_LUA
   endif
 
 #  LUA_INC ?= $(LUA)/include $(LUA)/include/lua/$(LUA_SUFFIX)
-  LUA_INC ?= $(LUA)/include/lua/$(LUA_VER)
+  LUA_INC ?= $(LUA)/include/lua/$(LUA_VER) $(LUA)/include/lua$(LUA_VER)
   INCLUDES += $(LUA_INC)
 
 # leu  LUA_BIN ?= $(LUA)/bin/$(TEC_UNAME)
@@ -1534,7 +1563,7 @@ LFLAGS += $(LDIR) $(LIBS) $(PKGLIBS)
 # C compiler flags
 CFLAGS   = $(FLAGS) $(STDFLAGS) $(WARNFLAGS) $(INCLUDES) $(STDINCS) $(PKGINCS) $(EXTRAINCS) $(DEFINES) $(STDDEFS)
 # C++ compiler flags
-CXXFLAGS = $(CPPFLAGS) $(STDFLAGS) $(WARNFLAGS) $(INCLUDES) $(STDINCS) $(PKGINCS) $(EXTRAINCS) $(DEFINES) $(STDDEFS)
+CXXFLAGS = $(CPPFLAGS) $(STDFLAGS) $(WARNFLAGS_CXX) $(INCLUDES) $(STDINCS) $(PKGINCS) $(EXTRAINCS) $(DEFINES) $(STDDEFS)
 
 # Sources with relative path
 SOURCES := $(addprefix $(SRCDIR)/, $(SRC))
@@ -1655,10 +1684,9 @@ system-check:
 dynamic-lib: $(TARGETDIR)/$(TARGETDLIBNAME)
 
 $(TARGETDIR)/$(TARGETDLIBNAME) : $(LUAS) $(OBJS) $(EXTRADEPS)
-	@echo ''; echo Tecmake: linking $(@F) ...
+	@echo Tecmake: linking $(@F) ...
 	$(ECHO)$(LD) $(STDLDFLAGS) -o $@ $(OBJS) $(SLIB) $(LFLAGS)
-	@echo ''; echo 'Tecmake: Dynamic Library ($@) Done.'; echo ''
-
+	@echo 'Tecmake: Dynamic Library ($@) Done.'
 
 #---------------------------------#
 # Static Library Build
@@ -1667,11 +1695,11 @@ $(TARGETDIR)/$(TARGETDLIBNAME) : $(LUAS) $(OBJS) $(EXTRADEPS)
 static-lib: $(TARGETDIR)/$(TARGETSLIBNAME)
 
 $(TARGETDIR)/$(TARGETSLIBNAME) : $(LUAS) $(OBJS) $(EXTRADEPS)
-	@echo ''; echo Tecmake: librarian $(@F) ...
+	@echo Tecmake: librarian $(@F) ...
 	$(ECHO)$(AR) $(STDLFLAGS) $@ $(OBJS) $(SLIB) $(LCFLAGS)
-	@echo ''; echo Tecmake: updating lib TOC $(@F) ...
+	@echo Tecmake: updating lib TOC $(@F) ...
 	$(ECHO)-$(RANLIB) $@
-	@echo ''; echo 'Tecmake: Static Library ($@) Done.'; echo ''
+	@echo 'Tecmake: Static Library ($@) Done.'
 
 
 #---------------------------------#
@@ -1681,13 +1709,13 @@ $(TARGETDIR)/$(TARGETSLIBNAME) : $(LUAS) $(OBJS) $(EXTRADEPS)
 application: $(TARGETDIR)/$(TARGETAPPNAME)
 
 $(TARGETDIR)/$(TARGETAPPNAME) : $(LUAS) $(OBJS) $(EXTRADEPS)
-	@echo ''; echo Tecmake: linking $(@F) $(SLIB)...
+	@echo Tecmake: linking $(@F) $(SLIB) $(TARGETDIR) $(TARGETAPPNAME) ...
 	$(ECHO)$(LINKER) -o $@ $(OBJS) $(SLIB) $(LFLAGS)
 	@if [ ! -z "$(STRIP)" ]; then \
-	   echo ''; echo 'Tecmake: striping debug information' ;\
+	   @echo 'Tecmake: striping debug information' ;\
 	   strip $@ ;\
 	 fi
-	@echo ''; echo 'Tecmake: Application ($@) Done.'; echo ''
+	@echo 'Tecmake: Application ($@) Done.'
 
 
 #---------------------------------#
@@ -1704,7 +1732,7 @@ else
 endif
 
 $(SRELEASE): $(MAKENAME)
-	@echo ''; echo 'Tecmake: building script $(@F)'
+	@echo 'Tecmake: building script $(@F)'
 	@echo "#!/bin/csh" > $@
 	@echo "# Script generated automatically by tecmake v$(VERSION)" >> $@
 	@echo "# Remove the comment bellow to set the LD_LIBRARY_PATH if needed." >> $@
@@ -1749,48 +1777,48 @@ endif
 # Compilation Rules
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.c
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(CC) -MMD -c $(CFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.cpp
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(CPPC) -MMD -c $(CXXFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.cxx
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(CPPC) -MMD -c $(CXXFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o:  $(SRCDIR)/%.cc
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(CPPC) -MMD -c $(CXXFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.f
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(FC) -c $(FFLAGS) -o $@ $<
 
 $(OBJDIR)/%.o: $(SRCDIR)/%.for
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(FC) -c $(FFLAGS) -o $@ $<
 
 $(OBJDIR)/%.ro:  $(SRCDIR)/%.rc
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(RCC) $(RCFLAGS) -O coff -o $@ $<
 
 $(LHDIR)/%.lh:  $(SRCLUADIR)/%.lua
-	@echo ''; echo Tecmake: generating $(<F) ...
+	@echo Tecmake: generating $(<F) ...
 	$(ECHO)$(BIN2C) $< > $@
 
 $(LOHDIR)/%.loh:  $(OBJROOT)/%.lo
-	@echo ''; echo Tecmake: generating $(<F) ...
+	@echo Tecmake: generating $(<F) ...
 	$(ECHO)$(BIN2C) $< > $@
 
 $(OBJROOT)/%$(LO_SUFFIX).lo:  $(SRCLUADIR)/%.lua
-	@echo ''; echo Tecmake: compiling $(<F) ...
+	@echo Tecmake: compiling $(<F) ...
 	$(ECHO)$(LUAC) -o $@ $<
 
 ifdef LOHPACK
 $(LOHDIR)/$(LOHPACK):  $(SRCLUA)
-ff	@echo ''; echo Tecmake: generating $(<F) ...
+ff	@echo Tecmake: generating $(<F) ...
 	$(ECHO)$(LUABIN) $(LUAPRE) $(LUAPREFLAGS) -l $(SRCLUADIR) -o $@ $(SRCLUA)
 endif
 
