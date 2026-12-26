@@ -1,7 +1,7 @@
 #!/bin/sh
 help()
 {
-  echo "usage: build.sh help | mac | linux"
+  echo "usage: build.sh help | mac gtk2|gtk3 | linux gtk2|gtk3"
 }
 
 case "$1" in
